@@ -1,0 +1,50 @@
+[
+  {
+    "id": 1,
+    "quote": "Syllabus transformed our campus recruitment cycle. We screened 1,400 engineering students in 2 hours instead of 3 weeks, and our offer acceptance rate climbed to 91%.",
+    "avatar": "/images/testimonials/anita-desai.svg",
+    "name": "Dr. Anita Desai",
+    "position": "Dean of Placements",
+    "rating": "5.0"
+  },
+  {
+    "id": 2,
+    "quote": "The ATS score engine showed me exactly why my resume was being passed over. I fixed three technical bullets and my match score rose from 68 to 94.",
+    "avatar": "/images/testimonials/priya-sharma.svg",
+    "name": "Priya Sharma",
+    "position": "Computer Science Senior",
+    "rating": "5.0"
+  },
+  {
+    "id": 3,
+    "quote": "The drag-and-drop pipeline and automated interview scheduling cut our recruiting coordinator workload by 80%.",
+    "avatar": "/images/testimonials/david-chen.svg",
+    "name": "David Chen",
+    "position": "Talent Acquisition Lead",
+    "rating": "4.9"
+  },
+  {
+    "id": 4,
+    "quote": "The AI mock interviewer gave me honest feedback on every answer. By the time the HR round came, I had already practised all the common questions.",
+    "avatar": "/images/testimonials/rohan-verma.svg",
+    "name": "Rohan Verma",
+    "position": "Electronics Senior",
+    "rating": "4.9"
+  },
+  {
+    "id": 5,
+    "quote": "One-click NAAC and NIRF reports used to take our placement cell weeks. With Syllabus the data is always ready and always accurate.",
+    "avatar": "/images/testimonials/meera-nair.svg",
+    "name": "Meera Nair",
+    "position": "Placement Coordinator",
+    "rating": "5.0"
+  },
+  {
+    "id": 6,
+    "quote": "Offer verification and the integrity checks gave our HR team confidence that every offer letter was genuine before onboarding.",
+    "avatar": "/images/testimonials/karan-mehta.svg",
+    "name": "Karan Mehta",
+    "position": "HR Verification Lead",
+    "rating": "4.9"
+  }
+]

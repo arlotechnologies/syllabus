@@ -1,0 +1,41 @@
+import type { RoleSlug } from './roles';
+
+/** Which sub-pages are built for each role. Kept outside client files so server components can read it. */
+export const BUILT: Record<RoleSlug, string[]> = {
+  student: [
+    '',
+    'career-hub',
+    'my-activity',
+    'roadmaps',
+    'leaderboard',
+    'competitions',
+    'mentorship',
+    'events',
+    'rewards',
+    'practice',
+    'hiring-simulator',
+    'mock-test',
+    'interview-prep',
+    'mock-interview',
+    'daily-challenge',
+    'jobs',
+    'applications',
+    'courses',
+    'ats-score',
+    'resume-builder',
+    'compiler',
+    'skill-gap',
+    'offer-shield',
+    'interviews',
+    'notifications',
+    'profile',
+    'internships',
+    'internship-portal',
+    'settings',
+  ],
+  recruiter: ['', 'ai-sourcing', 'post-job', 'listings', 'pipeline', 'candidates', 'interviews', 'company', 'profile', 'settings'],
+  'placement-officer': ['', 'analytics', 'students', 'companies', 'drive-new', 'war-room', 'reports', 'broadcast', 'announcements', 'accreditation', 'profile', 'settings'],
+  hr: ['', 'pipeline', 'interviews', 'offers', 'offer-integrity', 'profile', 'settings'],
+  admin: ['', 'users', 'roles', 'question-bank', 'audit-logs', 'analytics', 'profile', 'settings'],
+};
+export const isBuilt = (role: RoleSlug, slug: string) => BUILT[role].includes(slug);

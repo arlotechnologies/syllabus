@@ -1,0 +1,17 @@
+# Self-hosted open-source code engine for the online compiler (Piston).
+#   docker compose -f docker-compose.runner.yml up -d
+# Then install languages, for example:
+#   curl -X POST http://localhost:2000/api/v2/packages -H "Content-Type: application/json" -d '{"language":"java","version":"*"}'
+# And set in .env.local:   RUNNER_KIND=piston   RUNNER_URL=http://localhost:2000/api/v2
+# (Judge0 CE also works: RUNNER_KIND=judge0 and RUNNER_URL=<your Judge0 URL>.)
+services:
+  piston:
+    image: ghcr.io/engineer-man/piston
+    container_name: syllabus-piston
+    restart: unless-stopped
+    privileged: true
+    ports: ["2000:2000"]
+    tmpfs: ["/piston/jobs:exec,uid=1000,gid=1000,mode=711"]
+    volumes: ["piston-packages:/piston/packages"]
+volumes:
+  piston-packages:
