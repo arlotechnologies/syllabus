@@ -39,7 +39,7 @@ const Integration = ({ className, badgeClass }: IntegrationProps) => {
               </RevealAnimation>
               <RevealAnimation delay={0.4}>
                 <p className="mx-auto max-w-[582px]">
-                  Syllabus integrates Greenhouse, Arbeitnow, Himalayas, RemoteOK, FreeJobAlert, Neon Postgres, Arlo Auth, OpenAI-compatible LLMs, Ollama, and Judge0/Piston in one platform.
+                  Syllabus integrates Greenhouse, Arbeitnow, Himalayas, RemoteOK, FreeJobAlert, Neon Postgres, Arlo Auth, Sarvam AI, and Judge0/Piston in one platform.
                 </p>
               </RevealAnimation>
             </div>

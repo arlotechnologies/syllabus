@@ -6,10 +6,10 @@
 
 ## Quick start
 
-Use the repository root with Node.js 22 and npm. The feature branch contains the integrated application.
+Use the repository root with Node.js 22 and npm. The integrated application lives on the main branch.
 
 ```sh
-git clone --branch feature/startup-map-directory https://github.com/arlotechnologies/syllabus.git
+git clone --branch main https://github.com/arlotechnologies/syllabus.git
 cd syllabus
 npm ci
 npm run dev
@@ -54,9 +54,9 @@ Stop the development server before starting production on the same port. Run the
 
 ## Working from GitHub
 
-Start from the branch containing the work you need. Fetch and fast-forward before editing. Create a topic branch, review the staged diff, push each commit and check the remote commit SHA. Open a pull request against the intended integration branch. Confirm the deployment branch separately in Vercel.
+Start new work from the latest main branch. Fetch and fast-forward before editing. Create a topic branch, review the staged diff, push each commit and check the remote commit SHA. Open a pull request against the intended integration branch. Confirm the deployment branch separately in Vercel.
 
 - [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md) explain repository conventions for coding assistants.
 - [PRD.md](PRD.md) preserves the original product brief. [PLAN.md](PLAN.md) tracks release gates.
 - [Startup Map blueprint](reports/Syllabus%20Startup%20Map%20implementation%20blueprint.md) records research and design intent.
-- [ai-resume-builder](ai-resume-builder) has its own package and lockfile. Run root commands from this directory's parent.
+- [ai-resume-builder](ai-resume-builder) has its own package and lockfile. Run the Syllabus commands above from the repository root.

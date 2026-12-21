@@ -1,4 +1,4 @@
-import { AI_CONFIG } from '@/lib/server/ai';
+import { isSarvamConfigured } from '@/features/syllabus-ai/providers/sarvam';
 import { arloConfigured } from '@/lib/server/arlo';
 import { dbReady } from '@/lib/server/db';
 import { activeEmailProvider } from '@/lib/server/email';
@@ -14,7 +14,7 @@ export async function GET() {
     services: {
       db,
       auth: arloConfigured,
-      ai: Boolean(AI_CONFIG.baseUrl),
+      ai: isSarvamConfigured(),
       email,
     },
     timestamp: new Date().toISOString(),

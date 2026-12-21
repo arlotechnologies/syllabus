@@ -1,4 +1,5 @@
-import { AI_CONFIG, completePrompt, createRateLimiter } from '@/lib/server/ai';
+import { isSarvamConfigured, SARVAM_CONFIG } from '@/features/syllabus-ai/providers/sarvam';
+import { completePrompt, createRateLimiter } from '@/lib/server/ai';
 import { fail, json, readJson, requireSession } from '@/lib/server/http';
 
 export const dynamic = 'force-dynamic';
@@ -7,20 +8,9 @@ export const maxDuration = 60;
 
 const limited = createRateLimiter(30);
 
-/** Is the model server reachable, and is the model installed? */
 export async function GET() {
-  if (AI_CONFIG.baseUrl) {
-    return json({ available: true, model: AI_CONFIG.remoteModel || 'gpt-4o-mini', reason: '' });
-  }
-  try {
-    const res = await fetch(`${AI_CONFIG.ollamaUrl}/api/tags`, { signal: AbortSignal.timeout(1500) });
-    if (!res.ok) { return json({ available: false, model: AI_CONFIG.ollamaModel }); }
-    const { models } = (await res.json()) as { models?: { name: string }[] };
-    const installed = (models ?? []).some((m) => m.name === AI_CONFIG.ollamaModel || m.name.startsWith(`${AI_CONFIG.ollamaModel}:`));
-    return json({ available: installed, model: AI_CONFIG.ollamaModel, reason: installed ? '' : `Run: ollama pull ${AI_CONFIG.ollamaModel}` });
-  } catch {
-    return json({ available: false, model: AI_CONFIG.ollamaModel, reason: 'Ollama is not running.' });
-  }
+  const available = isSarvamConfigured();
+  return json({ available, model: SARVAM_CONFIG.advancedModel, reason: available ? '' : 'AI feedback is currently unavailable.' });
 }
 
 const strs = (v: unknown, max = 4) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string').map((x) => x.slice(0, 240)).slice(0, max) : []);

@@ -125,7 +125,7 @@ function InterviewRunner({ questions, onDone, roleName = 'software' }: { questio
         {'speechSynthesis' in (typeof window === 'undefined' ? {} : window) && <Btn size="sm" variant={voice ? 'primary' : 'ghost'} onClick={() => setVoice((v) => !v)}>{voice ? 'Voice on' : 'Read questions aloud'}</Btn>}
         <Btn onClick={() => void submit()} className={cx('ml-auto', (text.trim().length < 5 || finishing) && 'pointer-events-none opacity-40')}>{finishing ? 'Getting feedback...' : i + 1 >= questions.length ? 'Finish interview' : 'Submit answer'} <ArrowRight className="size-4" /></Btn>
       </div>
-      {ai && !ai.available && <p className="text-tagline-3">For AI feedback from an open-source model, install Ollama and run <code>ollama pull llama3.2</code>. {ai.reason}</p>}
+      {ai && !ai.available && <p className="text-tagline-3">{ai.reason} You can still practice with built-in scoring.</p>}
     </div>
   );
 }
