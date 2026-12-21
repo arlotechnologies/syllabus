@@ -12,6 +12,7 @@ next-env.d.ts
 
 # Environment & secrets
 .env
+.env.production
 .env*.local
 
 # Local runtime & generated files
