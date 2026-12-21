@@ -1,6 +1,6 @@
 # PRD: Syllabus Web (ai-application)
 
-Status: Draft v0.1. Open questions are listed at the end and need answers before build.
+> Historical product brief. For current setup use [README](README.md). For release criteria see [PLAN](PLAN.md).
 
 ## 1. Summary
 Replace the placeholder content of the purchased "AI Application" Next.js template with the content of the **Syllabus** campus placement platform (the existing Talent Bridge AI app), without changing the template's theme, layout, cards or sections. Add working login/signup and role dashboards.
