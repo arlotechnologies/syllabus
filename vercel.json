@@ -3,6 +3,10 @@
   "framework": "nextjs",
   "crons": [
     {
+      "path": "/api/startup-map/alerts/digest",
+      "schedule": "*/15 * * * *"
+    },
+    {
       "path": "/api/jobs/refresh",
       "schedule": "0 */6 * * *"
     }

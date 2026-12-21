@@ -44,6 +44,27 @@ if (process.argv.includes('--sql')) {
   console.log(`Wrote db/schema.sql (${statements.length} statements).`);
 }
 
+const MIGRATION_FILES = [
+  'events-v2.sql',
+  'test-arena.sql',
+  'code-arena.sql',
+  'career-id.sql',
+  'syllabus-ai.sql',
+  'startup-map-submissions.sql',
+  'startup-map-alerts.sql',
+];
+
+function splitSqlStatements(sqlText) {
+  const withoutComments = sqlText
+    .split(/\r?\n/)
+    .filter((line) => !/^\s*--/.test(line))
+    .join('\n');
+  return withoutComments
+    .split(';')
+    .map((s) => s.trim())
+    .filter(Boolean);
+}
+
 const url = process.env.DATABASE_URL;
 if (!url) {
   console.error('DATABASE_URL is not set. Add it to .env.local in this folder (your Neon connection string), then run this again.');
@@ -57,11 +78,35 @@ const sql = neon(url);
 try {
   console.log(`Connecting to ${host} ...`);
   for (const statement of statements) { await sql.query(statement); }
-  console.log(`Applied ${statements.length} schema statements.`);
-  const tables = ['users', 'app_state', 'applications', 'saved_jobs', 'notifications', 'audit_log', 'job_feed'];
+  console.log(`Applied ${statements.length} core schema statements (src/lib/server/schema.ts).`);
+
+  for (const file of MIGRATION_FILES) {
+    const filePath = path.join(root, 'db', file);
+    if (!existsSync(filePath)) { continue; }
+    const fileStatements = splitSqlStatements(readFileSync(filePath, 'utf8'));
+    for (const statement of fileStatements) { await sql.query(statement); }
+    console.log(`Applied db/${file} (${fileStatements.length} statements).`);
+  }
+
+  const tables = [
+    'users',
+    'app_state',
+    'applications',
+    'saved_jobs',
+    'notifications',
+    'audit_log',
+    'job_feed',
+    'contact_submissions',
+    'mentor_applications',
+    'events_v2',
+    'student_career_directory',
+    'ai_conversations',
+    'startup_map_submissions',
+    'startup_alerts',
+  ];
   for (const t of tables) {
     const [{ n }] = await sql.query(`SELECT count(*)::int AS n FROM ${t}`);
-    console.log(`  ${t.padEnd(14)} ${n} row${n === 1 ? '' : 's'}`);
+    console.log(`  ${t.padEnd(26)} ${n} row${n === 1 ? '' : 's'}`);
   }
   console.log('Database is ready.');
 } catch (error) {

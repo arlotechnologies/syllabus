@@ -1,12 +1,19 @@
 # Syllabus India — Production Deployment Setup Checklist
 
 ## 1. Neon PostgreSQL Migrations
-Run these SQL files in order inside your Neon SQL Editor (or `psql $DATABASE_URL -f ...`):
-1. `db/mentorship-v2.sql` — Verified Mentor Marketplace tables
+Set `DATABASE_URL` in `.env.local` (or your environment) and run a single idempotent command:
+```bash
+npm run db:setup
+```
+That applies `src/lib/server/schema.ts` (including Mentorship 2.0 & `contact_submissions`) plus all additional SQL migrations in `db/`. To regenerate `db/schema.sql` and run manually in the Neon SQL Editor (`psql $DATABASE_URL -f ...`), run `npm run db:setup -- --sql` and apply in order:
+1. `db/schema.sql` — Core tables, contact submissions, internships & Mentorship 2.0
 2. `db/events-v2.sql` — Events 2.0, Organizations & Live Leaderboards
 3. `db/test-arena.sql` — Test Arena & versioned question bank
 4. `db/code-arena.sql` — 365-Day Code Arena & reward awards ledger
-5. `db/career-id.sql` — Career ID profiles, skills passport & visibility
+5. `db/career-id.sql` — Career ID profiles, skills passport & student directory
+6. `db/syllabus-ai.sql` — Syllabus AI conversations, memory & artifacts
+7. `db/startup-map-submissions.sql` — Startup Map submissions intake (enable with `STARTUP_SUBMISSIONS_ENABLED=1`)
+8. `db/startup-map-alerts.sql` — Startup Map job alert subscriptions & digest ledger (set `STARTUP_PUBLIC_ORIGIN`, `EMAIL_FROM`, `RESEND_API_KEY`, `CRON_SECRET`)
 
 ## 2. Environment Variables (Vercel Project Settings)
 Copy keys from `.env.example`:
@@ -16,7 +23,12 @@ Copy keys from `.env.example`:
 - `ENCRYPTION_KEY` — Random 32+ byte secret for AES-256-GCM field encryption (`src/lib/server/crypto.ts`)
 - `ADMIN_EMAILS` — Comma-separated authorized admin emails
 - `RESEND_API_KEY` + `EMAIL_FROM` (or `EMAIL_WEBHOOK_URL` + `EMAIL_WEBHOOK_SECRET` for a Render mail relay)
-- `CRON_SECRET` — Protects `/api/jobs/refresh` cron endpoint
+- `SARVAM_API_KEY`, `SARVAM_BASE_URL`, `SARVAM_ADVANCED_MODEL`, `SARVAM_CHAT_MODEL` — Syllabus AI (Sarvam-105B V2)
+- `CRON_SECRET` — Protects `/api/jobs/refresh` and `/api/startup-map/alerts/digest` cron endpoints
+- `STARTUP_SUBMISSIONS_ENABLED` — Set to `1` after applying `db/startup-map-submissions.sql`
+- `STARTUP_PUBLIC_ORIGIN` — Canonical HTTPS origin without trailing slash (used for startup job alert links)
+
+After deploying, verify `GET /api/health` returns `db: true`, `auth: true`, and `email: "resend"`.
 
 ## 3. Built-in Security Firewall & Encryption
 - Global WAF (`src/lib/server/waf.ts` + `src/proxy.ts`): blocks probe paths (`/.env`, `/.git`, `/wp-admin`, `*.php`, `..`), suspicious SQLi/XSS query patterns, `TRACE`/`TRACK` methods, cross-origin mutating API calls, and applies bounded `120 req/min` API rate limiting + security headers (`HSTS`, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `COOP`, `CORP`, `Permissions-Policy`, `X-Request-Id`).

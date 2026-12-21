@@ -31,6 +31,7 @@ type AdminModule = {
 };
 
 const ADMIN_MODULES: AdminModule[] = [
+  { title: 'Startup Map', description: 'Review and publish startup submissions.', href: '/dashboard/admin/startup-map/submissions', badge: 'Review', icon: Building2 },
   {
     title: 'Form Submissions Inbox',
     description: 'View, triage, annotate, export CSV, and resolve contact, newsletter, and comment submissions.',

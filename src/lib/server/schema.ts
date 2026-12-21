@@ -83,8 +83,12 @@ export const SCHEMA: string[] = [
     phone text NOT NULL DEFAULT '',
     subject text NOT NULL DEFAULT '',
     message text NOT NULL DEFAULT '',
+    status text NOT NULL DEFAULT 'new' CHECK (status IN ('new','in_review','resolved')),
+    admin_note text NOT NULL DEFAULT '',
     created_at timestamptz NOT NULL DEFAULT now()
   )`,
+  `ALTER TABLE contact_submissions ADD COLUMN IF NOT EXISTS status text NOT NULL DEFAULT 'new'`,
+  `ALTER TABLE contact_submissions ADD COLUMN IF NOT EXISTS admin_note text NOT NULL DEFAULT ''`,
 
   `CREATE TABLE IF NOT EXISTS internships (
     id text PRIMARY KEY,

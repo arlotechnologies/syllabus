@@ -1,18 +1,22 @@
+import { sourcedCompanies } from './companies';
+import profiles from './firecrawl.json';
+
 export type Startup = {
   slug: string;
   name: string;
   sector: string;
+  stage?: string;
   area: string;
-  position: [number, number];
+  position: [number, number] | null;
   description: string;
-  website: string;
+  website?: string;
   careers?: string;
   source: string;
   color: string;
 };
 
 // Positions locate neighbourhoods. The source links provide the location context for each entry.
-export const startups: Startup[] = [
+const curated: Startup[] = [
   {
     slug: 'darwinbox', name: 'Darwinbox', sector: 'HR technology', area: 'HITEC City',
     position: [17.4476, 78.3772],
@@ -48,7 +52,46 @@ export const startups: Startup[] = [
     website: 'https://www.zaggle.in/',
     source: 'https://app.zaggle.in/contact-us', color: 'blue',
   },
+  ...sourcedCompanies,
 ];
+
+// Firecrawl public profile snapshot, 20 December 2026. Keep Syllabus bookmarks and editorial copy.
+const sectorLabels: Record<string, string> = {
+  'AI / DeepTech': 'AI & deep tech', FinTech: 'Fintech', HRTech: 'HR technology',
+  HealthTech: 'Health technology', EdTech: 'Education technology', ClimateTech: 'Climate technology',
+  SpaceTech: 'Space technology', FoodTech: 'Food technology', Gaming: 'Games',
+  'Enterprise SaaS': 'Enterprise software', Others: 'Other industries',
+};
+export const startups: Startup[] = profiles.map((profile) => {
+  const slug = profile.slug === 'sync-so' ? 'sync-labs' : profile.slug;
+  const existing = curated.find((item) => item.slug === slug);
+  const [lat, lng] = profile.position ?? [];
+  return {
+    ...profile,
+    ...existing,
+    slug,
+    area: existing?.area ?? (profile.area === 'Others' ? 'Other locations' : profile.area),
+    sector: existing?.sector ?? sectorLabels[profile.sector] ?? profile.sector,
+    position: profile.position ? [lat, lng] : null,
+    source: existing?.source ?? 'https://hyderabadstartupsmap.lol/startups/' + profile.slug,
+    color: existing?.color ?? 'plum',
+    description: existing?.description ?? '',
+  };
+});
 
 export const neighbourhoods = [...new Set(startups.map((startup) => startup.area))].sort();
 export const sectors = [...new Set(startups.map((startup) => startup.sector))].sort();
+
+export const stages = [...new Set(startups.flatMap((startup) => startup.stage ? [startup.stage] : []))].sort();
+
+export function directorySlug(label: string) {
+  return label.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+}
+
+export function directoryValue(labels: string[], input: string | null) {
+  return labels.find((label) => label === input || directorySlug(label) === input) ?? '';
+}
+
+export function mapLink(key: string, value: string) {
+  return '/startup-map?' + new URLSearchParams({ [key]: value });
+}

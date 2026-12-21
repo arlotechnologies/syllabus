@@ -37,16 +37,16 @@ async function ensureExtraColumns(): Promise<void> {
   try {
     await query(
       `CREATE TABLE IF NOT EXISTS contact_submissions (
-        id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-        kind TEXT NOT NULL DEFAULT 'contact',
-        name TEXT DEFAULT '',
-        email TEXT NOT NULL,
-        phone TEXT DEFAULT '',
-        subject TEXT DEFAULT '',
-        message TEXT DEFAULT '',
-        status TEXT NOT NULL DEFAULT 'new',
-        admin_note TEXT DEFAULT '',
-        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        id bigserial PRIMARY KEY,
+        kind text NOT NULL DEFAULT 'contact' CHECK (kind IN ('contact','newsletter','comment')),
+        name text NOT NULL DEFAULT '',
+        email text NOT NULL,
+        phone text NOT NULL DEFAULT '',
+        subject text NOT NULL DEFAULT '',
+        message text NOT NULL DEFAULT '',
+        status text NOT NULL DEFAULT 'new' CHECK (status IN ('new','in_review','resolved')),
+        admin_note text NOT NULL DEFAULT '',
+        created_at timestamptz NOT NULL DEFAULT now()
       )`
     );
     await query(`ALTER TABLE contact_submissions ADD COLUMN IF NOT EXISTS status TEXT NOT NULL DEFAULT 'new'`);

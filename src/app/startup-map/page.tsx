@@ -1,32 +1,35 @@
+import { Suspense } from 'react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ArrowUpRight, Building2, MapPin } from 'lucide-react';
 import StartupExplorer from '@/components/startup-map/StartupExplorer';
-import { neighbourhoods, startups } from '@/components/startup-map/directory';
-import './startup-map.css';
+import { directory } from '@/lib/server/startup-directory';
 
 export const metadata: Metadata = {
   title: 'Hyderabad Startup Map | Syllabus',
-  description: 'Explore Hyderabad startups by neighbourhood and sector, save companies, and visit official careers pages.',
+  description: 'Search Hyderabad companies by neighbourhood, sector, and hiring activity.',
+  alternates: { canonical: '/startup-map' },
 };
 
-export default function Page() {
+export const dynamic = 'force-dynamic';
+
+export default async function Page() {
+  const startups = await directory();
+  const neighbourhoods = [...new Set(startups.map((item) => item.area))];
   return (
-    <main className="startup-page">
-      <div className="startup-wrap">
-        <header className="startup-hero">
-          <div>
-            <div className="startup-eyebrow"><MapPin size={15} /> Hyderabad, Telangana</div>
-            <h1>Hyderabad Startup Map</h1>
-            <p>Explore the teams building in Hyderabad. Find startups by neighbourhood or industry, then go straight to their careers pages.</p>
-          </div>
-          <div className="startup-hero-aside">
-            <div><Building2 size={17} aria-hidden="true" /> <strong>{startups.length}</strong> companies <span>·</span> <strong>{neighbourhoods.length}</strong> neighbourhoods</div>
-            <Link href="/dashboard/student/jobs">Browse Syllabus jobs <ArrowUpRight size={17} /></Link>
-          </div>
-        </header>
-        <StartupExplorer />
-      </div>
-    </main>
+    <>
+      <header className="startup-hero">
+        <div>
+          <div className="startup-eyebrow"><MapPin size={15} aria-hidden="true" /> Hyderabad, Telangana</div>
+          <h1>Hyderabad Startup Map</h1>
+          <p>Explore the teams building in Hyderabad, from early-stage startups to established engineering hubs.</p>
+        </div>
+        <div className="startup-hero-aside">
+          <div><Building2 size={17} aria-hidden="true" /> <strong>{startups.length}</strong> companies <span>·</span> <strong>{neighbourhoods.length}</strong> neighbourhoods</div>
+          <Link href="/startup-map/jobs">Browse Hyderabad openings <ArrowUpRight size={17} aria-hidden="true" /></Link>
+        </div>
+      </header>
+      <Suspense fallback={<div className="startup-content-card" role="status">Loading the directory…</div>}><StartupExplorer companies={startups} /></Suspense>
+    </>
   );
 }

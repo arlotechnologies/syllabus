@@ -1,3 +1,5 @@
+import { directorySlug, neighbourhoods, sectors, startups } from '@/components/startup-map/directory';
+import { jobCollections } from '@/components/startup-map/job-types';
 import { DEFAULT_URL } from '@/utils/generateMetaData';
 import getMarkDownData from '@/utils/getMarkDownData';
 import type { MetadataRoute } from 'next';
@@ -32,6 +34,14 @@ const STATIC_ROUTES = [
   '/pricing',
   '/faq',
   '/contact-us',
+  '/startup-map',
+  '/startup-map/discover',
+  '/startup-map/jobs',
+  '/startup-map/ecosystem',
+  '/startup-map/stats',
+  '/startup-map/faq',
+  '/startup-map/about',
+  '/startup-map/submit',
 ];
 
 export default function sitemap(): MetadataRoute.Sitemap {
@@ -62,5 +72,12 @@ export default function sitemap(): MetadataRoute.Sitemap {
     priority: 0.75,
   }));
 
-  return [...staticEntries, ...blogEntries, ...serviceEntries];
+  const startupEntries = [
+    ...startups.map((company) => '/startup-map/' + company.slug),
+    ...neighbourhoods.map((label) => '/startup-map/areas/' + directorySlug(label)),
+    ...sectors.map((label) => '/startup-map/sectors/' + directorySlug(label)),
+    ...Object.keys(jobCollections).map((slug) => '/startup-map/jobs/category/' + slug),
+  ].map((pathname) => ({ url: BASE_URL + pathname }));
+
+  return [...staticEntries, ...blogEntries, ...serviceEntries, ...startupEntries];
 }
