@@ -1,0 +1,29 @@
+version: 1
+backend:
+  phases:
+    build:
+      commands:
+        - nvm use 22
+        - npm ci
+        - |
+          if [ "$AWS_BRANCH" = staging ]; then
+            : "${SYLLABUS_RUNTIME_SECRET_ARN:?Set the staging Secrets Manager ARN}"
+            npx --no-install ampx pipeline-deploy --branch "$AWS_BRANCH" --app-id "$AWS_APP_ID"
+          fi
+frontend:
+  phases:
+    build:
+      commands:
+        - nvm use 22
+        - |
+          if [ "$AWS_BRANCH" = staging ]; then
+            unset DATABASE_URL SESSION_SECRET ENCRYPTION_KEY ARLO_CLIENT_SECRET CRON_SECRET RESEND_API_KEY EMAIL_WEBHOOK_SECRET SARVAM_API_KEY GOOGLE_CSE_API_KEY GOOGLE_CSE_CX
+          fi
+        - npm run build
+  artifacts:
+    baseDirectory: .next
+    files:
+      - '**/*'
+  cache:
+    paths:
+      - .next/cache/**/*

@@ -2,6 +2,26 @@
 
 [Home](README.md) · [Deployment checklist](db/DEPLOY_SETUP.md) · [Career ID migration](db/CAREER_ID_DEPLOY.md)
 
+## Amplify Gen 2 staging
+
+Connect the GitHub `staging` branch to Amplify Hosting for Next.js SSR. Keep the existing Arlo and Neon integrations. Use a separate Arlo client and a separate Neon database or branch, and confirm the database target before running `npm run db:setup`. Enable sign-up and password sign-in on the staging Arlo client. If Arlo returns users after email confirmation, allow the exact staging HTTPS `/login` URL.
+
+Create a Secrets Manager JSON secret for the staging server. Include `DATABASE_URL`, `SESSION_SECRET`, and `ENCRYPTION_KEY`, using separate random keys of at least 32 characters. Add `SARVAM_API_KEY`, `RESEND_API_KEY`, `EMAIL_WEBHOOK_SECRET`, `GOOGLE_CSE_API_KEY`, and `GOOGLE_CSE_CX` only for integrations you exercise. Grant the Amplify staging SSR compute role `secretsmanager:GetSecretValue` on that secret ARN. Include `kms:Decrypt` on the relevant key if using a customer-managed key. Set these branch environment variables in Amplify:
+
+| Variable | Staging value |
+| --- | --- |
+| `SYLLABUS_RUNTIME_SECRET_ARN` | Full ARN of the staging JSON secret |
+| `ARLO_CLIENT_ID` | Staging Arlo client ID |
+| `ARLO_API_URL` | HTTPS Arlo API origin |
+| `NEXT_PUBLIC_SITE_URL` | Exact staging HTTPS site origin |
+| `SYLLABUS_ENABLE_SCHEDULES` | `false` until signup and sign-in pass |
+
+The [build specification](amplify.yml) runs the Gen 2 branch deployment on `staging` and builds the Next.js SSR artifact. The Amplify deployment role needs permissions to deploy the Gen 2 resources. When rotating a runtime secret, redeploy the branch to reload it in new Next.js processes. Preserve the existing encryption key if the database contains encrypted fields until those fields have been re-encrypted.
+
+Verify `services.db` and `services.auth` at `/api/health`. Both should be `true`. Complete signup with a staging test mailbox, confirm the address if prompted, sign in with email and password, refresh a session-protected page, sign out, and confirm the session endpoint no longer returns the profile. Keep the production branch on its existing release while verification is pending.
+
+To activate the schedules, create a separate plain-text Secrets Manager secret for the staging cron token. Grant the staging SSR compute role read access, set `SYLLABUS_CRON_SECRET_ARN` to its ARN and `SYLLABUS_STAGING_ORIGIN` to the exact staging HTTPS origin, and then set `SYLLABUS_ENABLE_SCHEDULES=true` and redeploy staging. The scheduled functions get access to the cron secret. Alerts also require an isolated staging database with the alerts migration, a test Resend sender, and `STARTUP_PUBLIC_ORIGIN` set to the staging HTTPS origin. Use test subscriptions for alert testing.
+
 ## Request flow
 
 ```mermaid

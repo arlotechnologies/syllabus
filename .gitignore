@@ -7,6 +7,8 @@
 /.next/
 /out/
 /.vercel
+/.amplify/
+/amplify_outputs.json
 *.tsbuildinfo
 next-env.d.ts
 
