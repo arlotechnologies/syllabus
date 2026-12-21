@@ -4,7 +4,7 @@ import dynamic from 'next/dynamic';
 import { useEffect, useState } from 'react';
 import { CompanyOpenings } from './OpeningCards';
 import type { Startup } from './directory';
-import type { JobSnapshot } from './job-types';
+import { atOffice, type JobSnapshot } from './job-types';
 
 const Map = dynamic(() => import('./StartupMap'), {
   ssr: false,
@@ -32,6 +32,6 @@ export function LiveCompanyOpenings({ company }: { company: Startup }) {
   }, [attempt]);
 
   const snapshot = result?.attempt === attempt ? result.data : null;
-  return <CompanyOpenings company={company} snapshot={snapshot} jobs={snapshot?.jobs.filter((job) => job.company === company.slug) ?? []}
+  return <CompanyOpenings company={company} snapshot={snapshot} jobs={snapshot?.jobs.filter((job) => atOffice(job,company.slug)) ?? []}
     loading={result?.attempt !== attempt} onRetry={() => setAttempt(attempt + 1)} />;
 }

@@ -17,7 +17,7 @@ const boards: Board[] = [
   { company: 'zenoti', name: 'zenoti', provider: 'Greenhouse' },
 ];
 
-const hyderabad = /\b(hyderabad|secunderabad|gachibowli|madhapur|hitec city|raidurg|nanakramguda)\b/i;
+const indianLocations = /\b(bengaluru|bangalore|mumbai|chennai|pune|noida|delhi|gurgaon|gurugram|kolkata|ahmedabad|coimbatore|hyderabad|secunderabad|gachibowli|madhapur|hitec city|raidurg|nanakramguda)\b/i;
 
 function text(value: unknown) {
   return typeof value === 'string' ? value.trim().slice(0, 300) : '';
@@ -30,6 +30,12 @@ function record(value: unknown): Record<string, unknown> {
 }
 
 function classify(title: string, department: string): JobCategory {
+  if (/biotech|biomedical|bioinformatics|bioprocess|clinical|life scien/i.test(title)) {return 'biomedical';}
+  if (/chemical|process engineer|petrochemical/i.test(title)) {return 'chemical';}
+  if (/electronics|embedded|firmware|vlsi|rf engineer|semiconductor|pcb/i.test(title)) {return 'electronics';}
+  if (/electrical|power systems|power engineer/i.test(title)) {return 'electrical';}
+  if (/mechanical|manufacturing|mechatronics|thermal engineer/i.test(title)) {return 'mechanical';}
+  if (/civil engineer|structural engineer/i.test(title)) {return 'civil';}
   if (/\b(devops|sre|site reliability|platform engineer|infrastructure engineer)\b/i.test(title)) {return 'devops';}
   if (/\b(data|machine learning|ai|analytics)\b/i.test(title)) {return 'ai-data';}
   if (/\b(design|designer|ux|ui)\b/i.test(title)) {return 'design';}
@@ -47,7 +53,7 @@ function normalize(board: Board, value: unknown): StartupJob | null {
   const locations = lever
     ? [fields.location, ...(Array.isArray(fields.allLocations) ? fields.allLocations : [])].map(text).filter(Boolean)
     : [text(record(row.location).name)];
-  const location = [...new Set(locations.filter((item) => hyderabad.test(item)))].join(' · ');
+  const location = [...new Set(locations.filter((item) => indianLocations.test(item)))].join(' · ');
   const title = text(lever ? row.text : row.title);
   const id = (typeof row.id === 'string' || typeof row.id === 'number') ? String(row.id) : '';
   if (!location || !title || !/^[\w-]{1,100}$/.test(id) || (!lever && row.internal_job_id === null)) {return null;}

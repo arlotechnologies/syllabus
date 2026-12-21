@@ -18,10 +18,15 @@ export async function POST(request: Request) {
   const email = cleaned('email').toLowerCase();
   const area = cleaned('area');
   const description = cleaned('description');
+  const founder = cleaned('founder');
+  const stage = cleaned('stage');
+  const office = cleaned('office') || 'active';
+  if (founder.length > 100 || !['','Pre-Seed','Seed','Series A','Series B','Series C','Series D+','Series E+','Growth','Bootstrapped','Acquired','Public / IPO','Other'].includes(stage) || !['active','remote'].includes(office)) {return fail('Invalid venture details.',400);}
+  const details = JSON.stringify({founder, stage, office});
   const latitude = cleaned('latitude');
   const longitude = cleaned('longitude');
 
-  if ((latitude || longitude) && (!latitude || !longitude ||
+  if ((latitude || longitude) && (office === 'remote' || !latitude || !longitude ||
       !Number.isFinite(Number(latitude)) || !Number.isFinite(Number(longitude)) ||
       Number(latitude) < 17.15 || Number(latitude) > 17.72 || Number(longitude) < 78.05 || Number(longitude) > 78.82)) {
     return fail('Place the optional pin in the Hyderabad area or clear both coordinates.', 400);
@@ -46,13 +51,13 @@ export async function POST(request: Request) {
   }
   try {
     const inserted = await query(
-      'INSERT INTO startup_map_submissions (id, company, website, area, description, contact_email, consent_version, latitude, longitude) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) ON CONFLICT (id) DO NOTHING RETURNING id',
-      [id, company, website, area, description, email, 'startup-map-v1', latitude ? Number(latitude) : null, longitude ? Number(longitude) : null]
+      'INSERT INTO startup_map_submissions (id, company, website, area, description, contact_email, consent_version, latitude, longitude, venture_details) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) ON CONFLICT (id) DO NOTHING RETURNING id',
+      [id, company, website, area, description, email, 'startup-map-v1', latitude ? Number(latitude) : null, longitude ? Number(longitude) : null, details]
     );
     if (!inserted.length) {
       const existing = await query(
-        'SELECT id FROM startup_map_submissions WHERE id = $1 AND company = $2 AND website = $3 AND area = $4 AND description = $5 AND contact_email = $6 AND latitude IS NOT DISTINCT FROM $7::double precision AND longitude IS NOT DISTINCT FROM $8::double precision',
-        [id, company, website, area, description, email, latitude ? Number(latitude) : null, longitude ? Number(longitude) : null]
+        'SELECT id FROM startup_map_submissions WHERE id = $1 AND company = $2 AND website = $3 AND area = $4 AND description = $5 AND contact_email = $6 AND latitude IS NOT DISTINCT FROM $7::double precision AND longitude IS NOT DISTINCT FROM $8::double precision AND venture_details = $9',
+        [id, company, website, area, description, email, latitude ? Number(latitude) : null, longitude ? Number(longitude) : null, details]
       );
       if (!existing.length) { return fail('This form already has a submission. Open a new form to make a separate request.', 409); }
     }

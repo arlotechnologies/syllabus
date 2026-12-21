@@ -8,6 +8,7 @@ type Submission = {
   company: string;
   website: string;
   area: string;
+  venture_details: string;
   description: string;
   contact_email: string;
   latitude: number | null;
@@ -61,6 +62,7 @@ export default function StartupReviewPage() {
     {items?.map((item) => <article className="rounded-lg border border-current/20 p-4" key={item.id}>
       <h2 className="text-lg font-semibold">{item.company}</h2>
       <p>{item.area} · {item.status}</p>
+      <p>{Object.values(JSON.parse(item.venture_details || '{}')).filter(Boolean).join(' · ')}</p>
       <p className="break-all">{item.website}</p>
       <p className="whitespace-pre-wrap">{item.description}</p>
       <p>Private contact: {item.contact_email}</p>

@@ -38,7 +38,7 @@ const LoginForm = () => {
     if (!res.ok) { setError(res.error); return; }
     const next = new URLSearchParams(window.location.search).get('next');
     const home = '/dashboard/' + res.profile.role;
-    const target = next && (next === home || next.startsWith(home + '/')) ? next : home;
+    const target = next && (next === '/ai/chat' || next === home || next.startsWith(home + '/')) ? next : home;
     router.replace(target);
   };
 

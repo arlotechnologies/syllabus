@@ -28,7 +28,7 @@ const SiteFrame = ({ children }: { children: ReactNode }) => {
     const code = new URLSearchParams(hash.slice(1)).get('error_code');
     router.replace(code === 'otp_expired' ? '/login?notice=expired' : '/login');
   }, [router]);
-  const isApp = pathname?.startsWith('/dashboard') || pathname === '/login' || pathname === '/signup' || pathname === '/ai';
+  const isApp = pathname?.startsWith('/dashboard') || pathname === '/login' || pathname === '/signup' || pathname === '/ai' || pathname === '/ai/chat' || pathname === '/startup-map';
 
   useEffect(() => {
     const timers = [300, 1200, 3000].map((ms) => window.setTimeout(revealStuck, ms));

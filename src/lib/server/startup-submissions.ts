@@ -41,6 +41,10 @@ function localDatabase() {
       email TEXT, job TEXT, PRIMARY KEY(email,job)
     );
   `);
+  const columns = db.prepare('PRAGMA table_info(startup_map_submissions)').all() as {name:string}[];
+  if (!columns.some(column => column.name === 'venture_details')) {
+    db.exec("ALTER TABLE startup_map_submissions ADD COLUMN venture_details TEXT NOT NULL DEFAULT '{}'");
+  }
   return db;
 }
 

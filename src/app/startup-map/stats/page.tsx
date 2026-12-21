@@ -9,7 +9,7 @@ export const metadata: Metadata = { title: 'Hyderabad Startup Map statistics | S
 export const dynamic = 'force-dynamic';
 
 export default async function Page() {
-  const startups = await directory();
+  const startups = (await directory()).filter(company => !company.city || company.city === 'Hyderabad');
   const groups = [
     { label: 'Neighbourhood', path: 'areas', key: 'area', values: neighbourhoods },
     { label: 'Sector', path: 'sectors', key: 'sector', values: sectors },

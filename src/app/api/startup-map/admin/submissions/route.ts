@@ -17,7 +17,7 @@ export function GET() {
   return withUser(async ({ session }) => {
     if (session.role !== 'admin') {return fail('Admin access required.', 403);}
     const items = await query(
-      "SELECT id, company, website, area, description, contact_email, latitude, longitude, status, published, version, created_at FROM startup_map_submissions ORDER BY CASE WHEN status='new' THEN 0 ELSE 1 END, created_at DESC"
+      "SELECT id, company, website, area, description, venture_details, contact_email, latitude, longitude, status, published, version, created_at FROM startup_map_submissions ORDER BY CASE WHEN status='new' THEN 0 ELSE 1 END, created_at DESC"
     );
     return json({ items });
   });

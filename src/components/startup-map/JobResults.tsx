@@ -13,11 +13,11 @@ async function Results({ company, category }: { company?: string; category?: Cat
 }
 
 export function JobResults({ category, company }: { category?: Category; company?: string }) {
-  const heading = category ? jobCollections[category] + ' jobs in Hyderabad' : 'Startup jobs in Hyderabad';
+  const heading = category ? jobCollections[category] + ' jobs in India' : 'Startup jobs in India';
   return (
     <>
       <header className="startup-hero"><div>
-        <div className="startup-eyebrow">Hyderabad hiring</div>
+        <div className="startup-eyebrow">Hiring across India</div>
         <h1>{heading}</h1>
         <p>Explore openings from connected startup and technology employers. Applications go straight to the employer.</p>
       </div></header>

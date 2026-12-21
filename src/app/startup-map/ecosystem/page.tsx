@@ -1,15 +1,27 @@
 import type { Metadata } from 'next';
+import incubators from '@/components/startup-map/incubators.json';
+import CompanyLogo from '@/components/startup-map/CompanyLogo';
 import Link from 'next/link';
 import { DirectoryLinks, SectionHeading } from '@/components/startup-map/DirectoryPages';
 import { neighbourhoods } from '@/components/startup-map/directory';
 
-export const metadata: Metadata = { title: 'Hyderabad startup ecosystem | Syllabus', alternates: { canonical: '/startup-map/ecosystem' } };
+export const metadata: Metadata = { title: 'India startup ecosystem | Syllabus', alternates: { canonical: '/startup-map/ecosystem' } };
 
 export default function Page() {
   return <>
-    <SectionHeading label="Ecosystem guide" title="Where Hyderabad’s startups work">
-      Explore the city’s startup neighbourhoods, find local support, and build a list of companies to research.
+    <SectionHeading label="Ecosystem guide" title="India’s startup ecosystem">
+      Find a technology incubator by city and field of research.
     </SectionHeading>
+    <section className="startup-content-card"><h2>Technology business incubators across India</h2>
+      <p><a href="https://www.indiascienceandtechnology.gov.in/listingpage/consolidated-list-tbis">India Science, Technology &amp; Innovation directory</a></p>
+      <div className="startup-job-grid">{incubators.map((centre,index) => {
+        const url = centre.site.replace(/^https?:\/\//i,'');
+        return <article className="startup-content-card" key={centre.name + index}>
+          <CompanyLogo company={{name: centre.name, slug: 'incubator-' + index, website: url ? 'https://' + url : undefined, color: 'blue'}} />
+          <h3>{url ? <a href={'https://' + url}>{centre.name}</a> : centre.name}</h3><p>{centre.city}</p><p>{centre.focus}</p>
+        </article>;
+      })}</div>
+    </section>
     <div className="startup-content">
       <section className="startup-content-card">
         <h2>Find an area that fits</h2>

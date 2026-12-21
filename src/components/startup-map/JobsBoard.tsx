@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { Search } from 'lucide-react';
 import { neighbourhoods, startups } from './directory';
 import { categories, jobCollections, type JobSnapshot } from './job-types';
+import { RoleIcon } from './RoleIcon';
 import { OpeningCard } from './OpeningCards';
 
 const companies = new Map(startups.map((company) => [company.slug, company]));
@@ -34,9 +35,9 @@ export function JobsBoard({ snapshot, initialCompany, category }: {
   return (
     <div className="startup-content">
       <nav aria-label="Job categories" className="startup-category-links">
-        <Link href="/startup-map/jobs" aria-current={category ? undefined : 'page'}>All roles</Link>
+        <Link href="/startup-map/jobs" aria-current={category ? undefined : 'page'}><RoleIcon role="all" />All roles</Link>
         {Object.entries(jobCollections).map(([slug, label]) => (
-          <Link key={slug} href={'/startup-map/jobs/category/' + slug} aria-current={category === slug ? 'page' : undefined}>{label}</Link>
+          <Link key={slug} href={'/startup-map/jobs/category/' + slug} aria-current={category === slug ? 'page' : undefined}><RoleIcon role={slug} />{label}</Link>
         ))}
       </nav>
       <div className="startup-explorer startup-jobs-toolbar">

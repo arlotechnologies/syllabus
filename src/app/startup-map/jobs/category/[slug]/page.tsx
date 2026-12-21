@@ -19,7 +19,7 @@ function isCategory(slug: string): slug is keyof typeof jobCollections {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   return isCategory(slug) ? {
-    title: jobCollections[slug] + ' jobs in Hyderabad | Syllabus',
+    title: jobCollections[slug] + ' jobs in India | Syllabus',
     alternates: { canonical: '/startup-map/jobs/category/' + slug },
   } : {};
 }

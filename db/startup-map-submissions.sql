@@ -21,3 +21,5 @@ ALTER TABLE startup_map_submissions ADD COLUMN IF NOT EXISTS latitude double pre
 ALTER TABLE startup_map_submissions ADD COLUMN IF NOT EXISTS longitude double precision
   CHECK (longitude IS NULL OR longitude BETWEEN 78.05 AND 78.82);
 ALTER TABLE startup_map_submissions ADD COLUMN IF NOT EXISTS published integer NOT NULL DEFAULT 0;
+
+ALTER TABLE startup_map_submissions ADD COLUMN IF NOT EXISTS venture_details text NOT NULL DEFAULT '{}';

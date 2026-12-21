@@ -16,6 +16,8 @@ import {
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { startups } from '@/components/startup-map/directory';
+import { categories, type JobSnapshot } from '@/components/startup-map/job-types';
 import { api } from '@/lib/api';
 import { useSession } from '@/lib/auth';
 import { onTableChange, useSynced } from '@/lib/sync';
@@ -119,6 +121,27 @@ export function JobsBoard() {
   const router = useRouter();
   const [, setAtsTarget] = useSynced<{ role: string; jd: string }>('syllabus-ats-target', { role: '', jd: '' });
   const { saved, applied, error: storeError, toggleSave, markApplied } = useSupabaseStore();
+  const [openings, setOpenings] = useState<LiveJob[]>([]);
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch('/api/startup-map/jobs', { signal: controller.signal })
+      .then(response => response.json())
+      .then(({jobs}: JobSnapshot) => {
+        setOpenings(jobs.map(job => {
+          const employer = startups.find(item => item.slug === job.company);
+          return {
+            id: 'startup-' + job.id, title: job.title, company: employer?.name ?? job.company,
+            companyLogo: employer?.website ? 'https://www.google.com/s2/favicons?sz=128&domain=' + new URL(employer.website).hostname : null,
+            location: job.location, category: categories[job.category], type: job.remote ? 'Remote' : job.earlyCareer ? 'Early careers' : 'See posting',
+            ctcLabel: 'See posting', skills: [], about: employer?.description ?? '', applyUrl: job.applyUrl,
+            source: job.source.toLowerCase(), sourceName: 'Startup Map · ' + job.source,
+            postedAt: '', isGovt: false, tags: ['Startup Map', categories[job.category]],
+          };
+        }));
+      })
+      .catch(() => { /* The dashboard can still show the main job feed. */ });
+    return () => controller.abort();
+  }, []);
   const [jobs, setJobs] = useState<LiveJob[]>([]);
   const [meta, setMeta] = useState<MetaInfo | null>(null);
   const [loading, setLoading] = useState(true);
@@ -172,14 +195,19 @@ export function JobsBoard() {
   };
 
   const filteredJobs = useMemo(() => {
-    return jobs.filter(j => {
+    const startupJobs = openings.filter(item => sector !== 'govt' && (sector !== 'remote' || item.type === 'Remote'));
+    const seen = new Set(jobs.map(item => item.applyUrl));
+    const extra = startupJobs.filter(item => !seen.has(item.applyUrl));
+    const combined = [...extra.slice(0,4), ...jobs, ...extra.slice(4)];
+    if (sort === 'az') {combined.sort((a,b) => a.title.localeCompare(b.title));}
+    return combined.filter(j => {
       if (view === 'saved' && !saved.includes(j.id)) {return false;}
       if (view === 'applied' && !applied.includes(j.id)) {return false;}
       if (!q) {return true;}
       const hay = `${j.title} ${j.company} ${j.location} ${j.category} ${j.skills.join(' ')} ${j.about}`.toLowerCase();
       return hay.includes(q.toLowerCase());
     });
-  }, [jobs, view, saved, applied, q]);
+  }, [jobs, view, saved, applied, q, openings, sector, sort]);
 
   // Compute time ago for last sync
   const timeAgo = useMemo(() => {
@@ -400,7 +428,7 @@ export function JobsBoard() {
 
                 <div className="mt-5 flex items-center justify-between border-t border-stroke-4 pt-3.5 text-tagline-3">
                   <span className="flex items-center gap-1 text-secondary/50">
-                    <Clock className="size-3.5" /> {new Date(j.postedAt).toLocaleDateString()}
+                    <Clock className="size-3.5" /> {j.postedAt ? new Date(j.postedAt).toLocaleDateString() : 'Employer feed'}
                   </span>
 
                   <div className="flex items-center gap-2">

@@ -2,6 +2,9 @@ import { sourcedCompanies } from './companies';
 import profiles from './firecrawl.json';
 
 export type Startup = {
+  city?: string;
+  founder?: string;
+  office?: string;
   slug: string;
   name: string;
   sector: string;

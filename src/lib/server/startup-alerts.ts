@@ -8,7 +8,7 @@ export const alertReady = () => Boolean(process.env.RESEND_API_KEY && process.en
   process.env.CRON_SECRET && process.env.STARTUP_PUBLIC_ORIGIN?.startsWith('https://') &&
   (dbConfigured || process.env.NODE_ENV !== 'production'));
 
-type Preferences = { name: string; roles: string[]; experience: string; city: string };
+type Preferences = { occupation?: string; discipline?: string; name: string; roles: string[]; experience: string; city: string };
 type Subscription = { email: string; preferences: string; unsubscribe: string };
 const token = () => randomBytes(32).toString('hex');
 const hash = (value: string) => createHash('sha256').update(value).digest('hex');
@@ -36,7 +36,7 @@ export async function requestAlerts(email: string, preferences: Preferences) {
   if (!rows.length) { return; }
   try {
     await send(email, 'Confirm your Syllabus job alerts',
-      'Confirm daily Hyderabad job alerts within 24 hours. If you did not request this, ignore this email.\n\n' +
+      'Confirm daily startup job alerts within 24 hours. If you did not request this, ignore this email.\n\n' +
       process.env.STARTUP_PUBLIC_ORIGIN + '/startup-map/alerts#confirm=' + confirmation, hash(confirmation));
   } catch (error) {
     await startupQuery('UPDATE startup_alerts SET requested_at=0 WHERE confirmation=$1', [hash(confirmation)]);
@@ -76,7 +76,7 @@ export async function dispatchAlerts(jobs: StartupJob[]) {
       const seen = new Set(sent.map((item) => item.job));
       const matches = jobs.filter((job) => !seen.has(job.id) && prefs.roles.includes(job.category) &&
         (prefs.experience !== 'early' || job.earlyCareer) &&
-        (!prefs.city || job.location.toLowerCase().includes(prefs.city))).slice(0, 15);
+        (!prefs.city || job.location.toLowerCase().replace('bangalore','bengaluru').replace('gurgaon','gurugram').includes(prefs.city))).slice(0, 15);
       if (matches.length) {
         const active = await startupQuery('SELECT email FROM startup_alerts WHERE email=$1 AND unsubscribe=$2', [email, unsubscribe]);
         if (!active.length) { continue; }

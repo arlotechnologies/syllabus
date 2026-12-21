@@ -21,10 +21,14 @@ const assets: Record<string, string> = {
   "algohire-ai": "https://framerusercontent.com/images/pbEkijAxruUaPe6uo3o7bYTujYU.png"
 };
 
-export default function CompanyLogo({ company }: { company: Startup }) {
-  const [failed, setFailed] = useState(false);
+export function logoUrl(company: Pick<Startup, 'slug' | 'website'>) {
   const domain = company.website ? new URL(company.website).hostname : '';
-  const src = assets[company.slug] || (domain && 'https://www.google.com/s2/favicons?domain=' + encodeURIComponent(domain) + '&sz=128');
+  return assets[company.slug] || (domain && 'https://www.google.com/s2/favicons?domain=' + encodeURIComponent(domain) + '&sz=128');
+}
+
+export default function CompanyLogo({ company }: { company: Pick<Startup, 'name' | 'slug' | 'website' | 'color'> }) {
+  const [failed, setFailed] = useState(false);
+  const src = logoUrl(company);
   const initials = company.name.split(/\s+/).map((word) => word[0]).join('').slice(0, 2);
   return <span className="startup-monogram" data-color={company.color} aria-hidden="true">
     {src && !failed ? (

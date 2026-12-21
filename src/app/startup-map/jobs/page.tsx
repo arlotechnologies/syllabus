@@ -2,8 +2,8 @@ import type { Metadata } from 'next';
 import { JobResults } from '@/components/startup-map/JobResults';
 
 export const metadata: Metadata = {
-  title: 'Hyderabad startup jobs | Syllabus',
-  description: 'Browse Hyderabad vacancies and apply directly to the employer.',
+  title: 'India startup jobs | Syllabus',
+  description: 'Browse India vacancies and apply directly to the employer.',
   alternates: { canonical: '/startup-map/jobs' },
 };
 

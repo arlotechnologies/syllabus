@@ -5,6 +5,7 @@ import { type Attachment, MAX_FILES, readFile } from '@/components/ai/files';
 import {
   Archive,
   ArrowDown,
+  ArrowUpRight,
   ArrowUp,
   Bookmark,
   Brain,
@@ -33,6 +34,7 @@ import {
   X,
 } from 'lucide-react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AI_AGENTS, type AIAgent, type AgentId, getAgent, WELCOME_CHIPS } from '../agents/registry';
 import { AgentAvatar } from '../effects/AgentAvatar';
@@ -185,6 +187,13 @@ export default function AIWorkspace() {
       .then((r) => r.json())
       .then((d: { profile?: { fullName?: string; email?: string; role?: string } | null }) => {
         if (d?.profile) {
+          try {
+            const draft = sessionStorage.getItem('syllabus-ai-guest-draft');
+            if (draft) {
+              setInput(draft);
+              sessionStorage.removeItem('syllabus-ai-guest-draft');
+            }
+          } catch { /* Storage is optional. */ }
           setSignedInUser(d.profile);
           setAuthState('signed-in');
         } else {
@@ -1018,36 +1027,20 @@ export default function AIWorkspace() {
         className="relative flex-1 overflow-y-auto px-4 py-6 sm:px-6"
       >
         {visibleMessages.length === 0 && !busy ? (
-          <div className="mx-auto flex h-full max-w-4xl flex-col items-center justify-center py-8 text-center">
+          <div className="ai-welcome">
             <AgentAvatar type={agent.avatar} state="default" size={76} dark={dark} interactive label={agent.name} />
-            <h1 className="mt-6 text-3xl font-bold tracking-tight text-[#0F172A] sm:text-5xl dark:text-white">
-              Your future starts with a question.
-            </h1>
-            <p className="mt-3 text-base text-[#475569] dark:text-slate-400">
-              {signedInUser?.fullName ? `Welcome back, ${signedInUser.fullName.split(' ')[0]} · ` : ''}
-              Learn. Explore. Build. Achieve. · Powered by Sarvam-105B
-            </p>
-
-            {/* Centered Welcome Composer */}
+            <h1>{signedInUser?.fullName ? signedInUser.fullName.split(' ')[0] + ', what' : 'What'} will you <em>learn today?</em></h1>
             <div className="mt-8 w-full text-left">{renderComposer(true)}</div>
-
-            {/* Crisp Starter Chips */}
-            <div className="mt-6 flex max-w-3xl flex-wrap justify-center gap-2.5">
-              {WELCOME_CHIPS.map((chip) => (
-                <button
-                  key={chip.label}
-                  type="button"
-                  onClick={() => void sendMessage(chip.prompt, chip.agentId)}
-                  className="cursor-pointer rounded-full border border-[#DCE4F0] bg-white px-4 py-2 text-[13px] font-medium text-[#0F172A] shadow-2xs transition hover:border-[#2563EB] hover:bg-[#EFF6FF] hover:text-[#1D4ED8] dark:border-white/15 dark:bg-[#181D26] dark:text-slate-200 dark:hover:bg-white/10"
-                >
-                  {chip.label}
+            <div className="ai-starters">
+              {WELCOME_CHIPS.map(chip => (
+                <button key={chip.label} type="button" onClick={() => void sendMessage(chip.prompt, chip.agentId)}>
+                  {chip.label}<ArrowUpRight size={17} aria-hidden />
                 </button>
               ))}
             </div>
-
             {health && !health.ok && (
-              <p className="mt-6 rounded-xl border border-amber-200 bg-amber-50/80 px-4 py-2.5 text-xs text-amber-900 dark:border-amber-800/40 dark:bg-amber-950/40 dark:text-amber-200">
-                Add <code className="font-semibold">SARVAM_API_KEY</code> to <code>.env.local</code> to activate live Sarvam-105B responses — real Syllabus opportunity &amp; course cards work right now.
+              <p className="mt-5 text-sm text-slate-600 dark:text-slate-300" role="status">
+                AI replies are temporarily unavailable. You can still browse opportunities and courses.
               </p>
             )}
           </div>
@@ -1179,56 +1172,11 @@ export default function AIWorkspace() {
   }
 
   if (authState === 'signed-out') {
-    return (
-      <div className="relative flex min-h-dvh w-full items-center justify-center overflow-hidden bg-gradient-to-br from-[#F8FAFC] via-[#EFF6FF] to-[#EEF2FF] px-4 py-12 dark:from-[#0F1217] dark:via-[#111827] dark:to-[#0F172A]">
-        <div
-          aria-hidden
-          className="pointer-events-none absolute -top-32 left-1/2 h-[420px] w-[720px] -translate-x-1/2 rounded-full bg-blue-500/15 blur-3xl"
-        />
-        <div className="relative w-full max-w-xl rounded-3xl border border-blue-100 bg-white/95 p-8 text-center shadow-[0_24px_70px_rgba(37,99,235,0.12)] backdrop-blur sm:p-10 dark:border-white/10 dark:bg-[#13171E]/95">
-          <div className="mx-auto flex justify-center">
-            <AgentAvatar type="clover" state="default" size={72} dark={dark} interactive label="Syllabus AI" />
-          </div>
-          <span className="mt-5 inline-flex items-center gap-1.5 rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-xs font-bold uppercase tracking-wider text-[#1D4ED8] dark:border-blue-500/30 dark:bg-blue-500/10 dark:text-blue-300">
-            Sign In Required
-          </span>
-          <h1 className="mt-4 text-3xl font-bold tracking-tight text-[#0F172A] sm:text-4xl dark:text-white">
-            Sign in to use Syllabus AI
-          </h1>
-          <p className="mx-auto mt-3 max-w-md text-sm leading-relaxed text-slate-600 sm:text-base dark:text-slate-400">
-            Unlock all 10 Sarvam-105B agents — Study Tutor, Coding AI, Resume Reviewer, Interview Coach, Internship Finder, and Voice Mode — tied securely to your Syllabus account.
-          </p>
-          <div className="mt-6 flex flex-wrap justify-center gap-2 text-xs font-semibold text-slate-600 dark:text-slate-300">
-            {['Study Tutor', 'Coding AI', 'Resume Review', 'Mock Interview', 'Voice Mode', 'Multilingual'].map((label) => (
-              <span key={label} className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1 dark:border-white/10 dark:bg-white/5">
-                {label}
-              </span>
-            ))}
-          </div>
-          <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
-            <Link
-              href="/login?next=/ai"
-              className="inline-flex items-center justify-center rounded-full bg-gradient-to-r from-[#2563EB] to-[#4F46E5] px-7 py-3 text-sm font-bold text-white shadow-md transition hover:opacity-95"
-            >
-              Sign in to continue
-            </Link>
-            <Link
-              href="/signup?next=/ai"
-              className="inline-flex items-center justify-center rounded-full border border-slate-300 bg-white px-7 py-3 text-sm font-bold text-slate-800 transition hover:bg-slate-50 dark:border-white/15 dark:bg-white/5 dark:text-white"
-            >
-              Create free account
-            </Link>
-          </div>
-          <Link href="/" className="mt-6 inline-block text-xs font-semibold text-slate-500 hover:text-[#2563EB]">
-            ← Back to Syllabus Home
-          </Link>
-        </div>
-      </div>
-    );
+    return <GuestChat />;
   }
 
   return (
-    <div className="flex h-dvh w-full overflow-hidden bg-[#FCFCFD] dark:bg-[#0F1217]">
+    <div className="ai-desk flex h-dvh w-full overflow-hidden bg-[#FCFCFD] dark:bg-[#0F1217]">
       {/* Desktop Sidebar */}
       {sidebarOpen && (
         <aside className="hidden h-full w-72 shrink-0 border-r border-[#DCE4F0] lg:block dark:border-white/10">
@@ -1338,5 +1286,48 @@ export default function AIWorkspace() {
         </div>
       )}
     </div>
+  );
+}
+
+
+function GuestChat() {
+  const [draft, setDraft] = useState('');
+  const router = useRouter();
+  function continueWithAccount() {
+    try { sessionStorage.setItem('syllabus-ai-guest-draft', draft); } catch { /* Storage is optional. */ }
+    router.push('/login?next=/ai/chat');
+  }
+  return (
+    <main className="ai-desk ai-guest">
+      <nav aria-label="Conversation">
+        <Link href="/ai"><Sparkles size={20} aria-hidden /> Syllabus AI</Link>
+        <button type="button" onClick={continueWithAccount}>Sign in</button>
+      </nav>
+      <section className="ai-welcome">
+        <AgentAvatar type="clover" state="default" size={70} label="Syllabus AI" />
+        <h1>What will you <em>learn today?</em></h1>
+        <form onSubmit={event => {event.preventDefault(); continueWithAccount();}}>
+          <textarea aria-label="Message Syllabus AI" value={draft} maxLength={8000}
+            onChange={event => setDraft(event.target.value)}
+            onKeyDown={event => {
+              if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
+                event.preventDefault();
+                continueWithAccount();
+              }
+            }}
+            placeholder="Ask a question about your studies or career" rows={3} />
+          <div><span>Sign in to send your message.</span>
+            <button type="submit" aria-label="Sign in to send"><ArrowUp size={20} /></button>
+          </div>
+        </form>
+        <div className="ai-starters">
+          {WELCOME_CHIPS.map(chip => (
+            <button key={chip.label} type="button" onClick={() => setDraft(chip.prompt)}>
+              {chip.label}<ArrowUpRight size={17} aria-hidden />
+            </button>
+          ))}
+        </div>
+      </section>
+    </main>
   );
 }

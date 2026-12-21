@@ -1,4 +1,5 @@
-import AIWorkspace from '@/features/syllabus-ai/components/AIWorkspace';
+import Portrait from './Portrait';
+import './portrait.css';
 import { defaultMetadata } from '@/utils/generateMetaData';
 import type { Metadata } from 'next';
 
@@ -10,5 +11,5 @@ export const metadata: Metadata = {
 };
 
 export default function AIPage() {
-  return <AIWorkspace />;
+  return <Portrait />;
 }

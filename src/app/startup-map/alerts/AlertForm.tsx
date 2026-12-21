@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useState, useSyncExternalStore, type FormEvent } from 'react';
+import { RoleIcon } from '@/components/startup-map/RoleIcon';
 import { categories } from '@/components/startup-map/job-types';
 
 function subscribe(callback: () => void) {
@@ -35,22 +36,24 @@ export default function AlertForm({ enabled }: { enabled: boolean }) {
   }
 
   if (result) { return <p role="status" className="startup-content-card">{result}</p>; }
-  if (!enabled && action === 'subscribe') {
-    return <section className="startup-content-card"><h2>Email signups are currently unavailable</h2><Link className="startup-text-button" href="/startup-map/jobs">Browse current openings</Link></section>;
-  }
+
   return <form className="startup-content-card startup-form" onSubmit={submit}>
     {action === 'subscribe' && <>
       <label>Name<input name="name" required maxLength={100} autoComplete="name" /></label>
       <label>Email<input type="email" name="email" required maxLength={160} autoComplete="email" /></label>
+      <label>Current role or course<input name="occupation" maxLength={120} autoComplete="organization-title" /></label>
+      <label>Engineering discipline or specialisation<input name="discipline" maxLength={120} /></label>
       <fieldset><legend>Roles of interest</legend>
         <div className="startup-filters">{Object.entries(categories).map(([key, label]) =>
-          <label key={key} className="startup-consent"><input type="checkbox" name="roles" value={key} />{label}</label>)}</div>
+          <label key={key} className="startup-consent"><input type="checkbox" name="roles" value={key} /><RoleIcon role={key} />{label}</label>)}</div>
       </fieldset>
       <label>Experience<select name="experience"><option value="any">Any experience</option><option value="early">Internships and early careers</option></select></label>
-      <label>City (optional)<select name="city"><option value="">All local openings</option><option>Hyderabad</option><option>Secunderabad</option></select></label>
+      <label>City (optional)<select name="city"><option value="">All local openings</option><option>Hyderabad</option><option>Secunderabad</option>{['Bengaluru','Mumbai','Chennai','Pune','Noida','Delhi','Gurugram','Kolkata','Ahmedabad','Coimbatore'].map(city => <option key={city}>{city}</option>)}</select></label>
       <label className="startup-consent"><input type="checkbox" name="consent" required /><span>I agree to daily job alerts from Syllabus. Each email includes an unsubscribe link. <Link href="/privacy-policy">Privacy policy</Link></span></label>
     </>}
+    {!enabled && action === "subscribe" && <p role="status">Email signups will open when delivery is configured.</p>}
+    <Link href="/signup">Join the Syllabus community</Link>
     {error && <p role="alert">{error}</p>}
-    <button className="startup-action-button" disabled={busy}>{busy ? 'Please wait…' : action === 'confirm' ? 'Confirm alerts' : action === 'unsubscribe' ? 'Unsubscribe' : 'Send confirmation email'}</button>
+    <button className="startup-action-button" disabled={busy || (!enabled && action === "subscribe")}>{busy ? 'Please wait…' : action === 'confirm' ? 'Confirm alerts' : action === 'unsubscribe' ? 'Unsubscribe' : 'Send confirmation email'}</button>
   </form>;
 }

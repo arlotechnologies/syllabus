@@ -3,16 +3,16 @@
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { ArrowUpRight, Bookmark, BriefcaseBusiness, List, Map as MapIcon, MapPin, Search, X } from 'lucide-react';
+import { ArrowUpRight, SlidersHorizontal, Bookmark, BriefcaseBusiness, List, Map as MapIcon, MapPin, Search, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import { directoryValue, sectors, stages, type Startup } from './directory';
+import { directoryValue, type Startup } from './directory';
 import CompanyLogo from './CompanyLogo';
-import { categories, type JobSnapshot } from './job-types';
+import { atOffice, categories, type JobSnapshot } from './job-types';
 import { CompanyOpenings } from './OpeningCards';
 
 const MapCanvas = dynamic(() => import('./StartupMap'), {
   ssr: false,
-  loading: () => <div className="startup-map-loading" role="status">Loading Hyderabad map…</div>,
+  loading: () => <div className="startup-map-loading" role="status">Loading city map…</div>,
 });
 
 const storageKey = 'syllabus-startup-map-saved';
@@ -66,6 +66,8 @@ function updateQuery(values: Record<string, string>, replace = false) {
 }
 
 export default function StartupExplorer({ companies: startups }: { companies: Startup[] }) {
+  const sectors = useMemo(() => [...new Set(startups.map(item => item.sector))].sort(), [startups]);
+  const stages = useMemo(() => [...new Set(startups.flatMap(item => item.stage ? [item.stage] : []))].sort(), [startups]);
   const neighbourhoods = useMemo(() => [...new Set(startups.map((company) => company.area))].sort(), [startups]);
   const routeQuery = useSearchParams();
   const serializedQuery = useSyncExternalStore(subscribeQuery, querySnapshot, () => routeQuery.toString());
@@ -109,9 +111,12 @@ export default function StartupExplorer({ companies: startups }: { companies: St
     snapshot?.jobs.forEach((job) => {
       if (role && role !== job.category) {return;}
       if (experience && !job.earlyCareer) {return;}
-      const group = lookup.get(job.company) ?? [];
-      group.push(job);
-      lookup.set(job.company, group);
+      for (const slug of [job.company, 'india-paytm', 'india-dozee-2']) {
+        if (!atOffice(job, slug)) {continue;}
+        const group = lookup.get(slug) ?? [];
+        group.push(job);
+        lookup.set(slug, group);
+      }
     });
     return lookup;
   }, [experience, role, snapshot]);
@@ -169,7 +174,7 @@ export default function StartupExplorer({ companies: startups }: { companies: St
         }}>Clear filters</button>}
       </div>
       <details className="startup-filter-panel" open={Boolean(area || sector || stage || role || experience || careers) || undefined}>
-        <summary>Company and job filters</summary>
+        <summary><SlidersHorizontal size={16} aria-hidden /> Company and job filters</summary>
         <div className="startup-filters">
           {[['Neighbourhood', 'area', area, neighbourhoods], ['Sector', 'sector', sector, sectors], ['Stage', 'stage', stage, stages]].map(([label, key, value, choices]) => (
             <label key={key as string}><span className="sr-only">{label}</span><select value={value as string} onChange={(event) => update(key as string, event.target.value)}>
@@ -197,12 +202,12 @@ export default function StartupExplorer({ companies: startups }: { companies: St
 
       <div className="startup-layout" data-view={view}>
         <div className="startup-map-column" hidden={view === 'list' && !active}>
-          {view === 'map' && <section className="startup-map" aria-label="Hyderabad map">
+          {view === 'map' && <section className="startup-map" aria-label="Startup office map">
             <MapCanvas records={records} selected={active} onSelect={select} />
           </section>}
           {active && <aside className="startup-selection-panel" tabIndex={-1} ref={selectionPanel} aria-label={active.name + ' details'}>
             <div className="startup-selection-heading">
-              <div><strong>{active.name}</strong><p>{active.sector} · {active.area}</p></div>
+              <CompanyLogo company={active} /><div><strong>{active.name}</strong><p>{active.sector} · {active.area}</p></div>
               <Link href={'/startup-map/' + active.slug} className="startup-text-button">Full profile <ArrowUpRight size={15} aria-hidden="true" /></Link>
               <button type="button" aria-label="Close company details" onClick={() => select('')}><X size={20} aria-hidden="true" /></button>
             </div>
@@ -233,7 +238,7 @@ function StartupCard({ item, active, saved, openingCount, onSelect, onSave }: {
     <article className="startup-card" data-active={active}>
       <div className="startup-card-head">
         <CompanyLogo company={item} />
-        <div><h2><Link href={'/startup-map/' + item.slug}>{item.name}</Link></h2><span>{item.sector}{item.stage && ' · ' + item.stage}</span></div>
+        <div><h2><Link prefetch={false} href={'/startup-map/' + item.slug}>{item.name}</Link></h2><span>{item.sector}{item.stage && ' · ' + item.stage}</span></div>
         <button type="button" className="startup-save" aria-label={saved ? 'Unsave ' + item.name : 'Save ' + item.name} aria-pressed={saved}
           onClick={() => onSave(item.slug)}><Bookmark size={17} fill={saved ? 'currentColor' : 'none'} aria-hidden="true" /></button>
       </div>

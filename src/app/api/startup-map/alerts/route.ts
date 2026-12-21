@@ -25,10 +25,13 @@ export async function POST(request: Request) {
     if (!name || name.length > 100 || email.length > 160 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
         !Array.isArray(roles) || !roles.length || roles.length > Object.keys(categories).length ||
         !roles.every((role) => typeof role === 'string' && Object.hasOwn(categories, role)) ||
-        (experience !== 'any' && experience !== 'early') || !['','hyderabad','secunderabad'].includes(city) || data.consent !== true) {
+        (experience !== 'any' && experience !== 'early') || !['','hyderabad','secunderabad','bengaluru','mumbai','chennai','pune','noida','delhi','gurugram','kolkata','ahmedabad','coimbatore'].includes(city) || data.consent !== true) {
       return fail('Check your details, select at least one role and agree to receive alerts.', 422);
     }
-    await requestAlerts(email, { name, roles, city, experience });
+    const occupation = typeof data.occupation === 'string' ? data.occupation.trim() : '';
+    const discipline = typeof data.discipline === 'string' ? data.discipline.trim() : '';
+    if (occupation.length > 120 || discipline.length > 120) {return fail('Professional information is too long.',422);}
+    await requestAlerts(email, { name, roles, city, experience, occupation, discipline });
     return json({ ok: true }, 202);
   } catch {
     return fail('Alerts are temporarily unavailable. Please retry later.', 503);
