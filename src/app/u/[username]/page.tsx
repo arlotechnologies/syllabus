@@ -1,7 +1,9 @@
+import CareerIdCard from '@/components/career-id/CareerIdCard';
 import ShareProfileButton from '@/components/career-id/ShareProfileButton';
 import { COVER_TEMPLATES, EVIDENCE_META, safeHttpUrl } from '@/lib/careerId';
 import { getPublicStudentProfile } from '@/lib/server/careerIdStore';
-import { DEFAULT_URL, generateMetadata as buildMetadata } from '@/utils/generateMetaData';
+import { careerIdPublicUrl } from '@/lib/server/careerIdUrl';
+import { generateMetadata as buildMetadata } from '@/utils/generateMetaData';
 import {
   ArrowLeft,
   Award,
@@ -36,7 +38,7 @@ export async function generateMetadata({
   return buildMetadata(
     `${student.fullName} (@${student.username}) | Syllabus Career ID`,
     student.headline || `${student.fullName} on the Syllabus India Student Network.`,
-    `${DEFAULT_URL.replace(/\/$/, '')}/u/${student.username}`,
+    careerIdPublicUrl(student.username),
   );
 }
 
@@ -61,7 +63,7 @@ export default async function PublicStudentProfilePage({
   const portfolio = safeHttpUrl(student.portfolioUrl);
 
   return (
-    <div className="min-h-screen bg-[#F3F6FB] pt-24 pb-16 text-[#0F172A]">
+    <div className="min-h-screen career-public bg-[#f1f4fa] pt-32 pb-16 text-[#0F172A]">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         {/* Top Nav Breadcrumb */}
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2 text-xs font-semibold">
@@ -72,13 +74,13 @@ export default async function PublicStudentProfilePage({
             <ArrowLeft className="h-3.5 w-3.5" /> Back to Student Network
           </Link>
           <span className="inline-flex items-center gap-1 text-slate-500">
-            <ShieldCheck className="h-3.5 w-3.5 text-[#10B981]" /> Syllabus Career ID · Public Opt-In Profile
+            <ShieldCheck className="h-3.5 w-3.5 text-[#10B981]" /> Public Career ID
           </span>
         </div>
 
-        {/* LinkedIn-Style Hero Profile Card */}
-        <section className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
-          <div className={`relative h-44 bg-gradient-to-r ${cover.className} p-5 sm:h-52`}>
+        {/* Public profile identity */}
+        <section className="isolate overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
+          <div className={`relative h-40 bg-gradient-to-r ${cover.className} p-5 sm:h-48`}>
             <div
               aria-hidden
               className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_85%_25%,rgba(255,255,255,0.22),transparent_48%)]"
@@ -88,12 +90,13 @@ export default async function PublicStudentProfilePage({
             </span>
           </div>
           <div className="px-6 pb-7 sm:px-8">
-            <div className="-mt-16 flex flex-wrap items-end justify-between gap-4">
-              <div className="flex h-28 w-28 items-center justify-center rounded-3xl border-4 border-white bg-gradient-to-br from-[#2563EB] to-[#4F46E5] text-3xl font-bold text-white shadow-lg sm:h-32 sm:w-32">
+            <div className="relative -mt-16 flex flex-wrap items-end justify-between gap-4">
+              <div className="flex h-24 w-24 items-center justify-center rounded-3xl border-4 border-white bg-gradient-to-br from-[#2563EB] to-[#4F46E5] text-3xl font-bold text-white shadow-lg sm:h-28 sm:w-28">
                 {initials}
               </div>
               <div className="flex flex-wrap gap-2 pb-1">
-                <ShareProfileButton username={student.username} />
+                <ShareProfileButton username={student.username} canonicalUrl={process.env.NODE_ENV === 'development' ? undefined : careerIdPublicUrl(student.username)} />
+                <a href="#career-card-label" className="inline-flex min-h-9 items-center rounded-xl bg-[#24365f] px-4 text-xs font-semibold text-white">QR card</a>
                 {linkedin && (
                   <a
                     href={linkedin}
@@ -130,9 +133,9 @@ export default async function PublicStudentProfilePage({
             <div className="mt-4 grid gap-4 lg:grid-cols-12">
               <div className="space-y-2 lg:col-span-8">
                 <div className="flex flex-wrap items-center gap-2">
-                  <h1 className="text-2xl font-bold text-[#0F172A] sm:text-3xl">{student.fullName}</h1>
+                  <h1 className="break-words text-3xl font-semibold tracking-tight text-[#0F172A] sm:text-4xl">{student.fullName}</h1>
                   <span className="inline-flex items-center gap-1 rounded-full bg-blue-50 px-2.5 py-0.5 text-xs font-bold text-[#1D4ED8] border border-blue-100">
-                    <ShieldCheck className="h-3.5 w-3.5" /> Student
+                    {student.careerStage || 'Syllabus member'}
                   </span>
                   <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700">
                     {student.availability}
@@ -330,6 +333,7 @@ export default async function PublicStudentProfilePage({
 
           {/* Right Sidebar */}
           <aside className="space-y-6 lg:col-span-4">
+            <CareerIdCard username={student.username} />
             <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
               <h2 className="text-sm font-bold text-[#0F172A]">Career Preferences</h2>
               <div className="mt-3 space-y-3 text-xs">
@@ -405,6 +409,7 @@ export default async function PublicStudentProfilePage({
             </div>
           </aside>
         </div>
+
       </div>
     </div>
   );

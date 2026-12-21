@@ -3,12 +3,12 @@
 import { Check, Share2 } from 'lucide-react';
 import { useState } from 'react';
 
-export default function ShareProfileButton({ username }: { username: string }) {
+export default function ShareProfileButton({ username, canonicalUrl }: { username: string; canonicalUrl?: string }) {
   const [copied, setCopied] = useState(false);
 
-  const handleCopy = () => {
-    const url = `${window.location.origin}/u/${username}`;
-    navigator.clipboard?.writeText(url).catch(() => {});
+  const handleCopy = async () => {
+    const url = canonicalUrl ?? new URL('/in/' + encodeURIComponent(username), window.location.origin).href;
+    try {await navigator.clipboard.writeText(url);} catch {window.prompt('Copy the public profile link', url);return;}
     setCopied(true);
     window.setTimeout(() => setCopied(false), 2000);
   };

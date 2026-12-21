@@ -259,7 +259,7 @@ export default function StudentDirectoryClient({
                     <div className="mt-3 flex-1 space-y-2">
                       <div>
                         <h2 className="text-lg font-bold text-[#0F172A] group-hover:text-[#2563EB]">
-                          <Link href={`/u/${student.username}`}>{student.fullName}</Link>
+                          <Link href={`/in/${student.username}`}>{student.fullName}</Link>
                         </h2>
                         <p className="font-mono text-xs text-slate-500">@{student.username}</p>
                       </div>
@@ -307,7 +307,7 @@ export default function StudentDirectoryClient({
                     </div>
 
                     <Link
-                      href={`/u/${student.username}`}
+                      href={`/in/${student.username}`}
                       className="mt-5 inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-blue-200 bg-blue-50/70 px-4 py-2 text-xs font-bold text-[#1D4ED8] transition hover:bg-[#2563EB] hover:text-white"
                     >
                       View LinkedIn-Style Profile <ArrowRight className="h-3.5 w-3.5" />

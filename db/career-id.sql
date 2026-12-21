@@ -109,3 +109,7 @@ CREATE TABLE IF NOT EXISTS student_career_directory (
 );
 
 CREATE INDEX IF NOT EXISTS idx_student_career_directory_updated ON student_career_directory(updated_at DESC);
+
+ALTER TABLE student_career_directory ADD COLUMN IF NOT EXISTS owner_id TEXT;
+ALTER TABLE student_career_directory ADD COLUMN IF NOT EXISTS is_published BOOLEAN NOT NULL DEFAULT TRUE;
+CREATE UNIQUE INDEX IF NOT EXISTS idx_career_directory_owner ON student_career_directory(owner_id) WHERE owner_id IS NOT NULL;

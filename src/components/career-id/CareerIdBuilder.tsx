@@ -2,6 +2,8 @@
 
 import {
   calculateCareerIdCompleteness,
+  CAREER_STAGES,
+  type CareerStage,
   COVER_TEMPLATES,
   createEmptyCareerId,
   EVIDENCE_META,
@@ -135,16 +137,25 @@ export default function CareerIdBuilder({ embedded = false }: { embedded?: boole
       const data = (await res.json().catch(() => ({}))) as {
         ok?: boolean;
         published?: boolean;
+        profile?: { careerId: string; username: string };
         error?: string;
       };
       if (!res.ok) {
-        flash(data.error || 'Could not update Student Directory right now.');
+        flash(res.status === 401 ? 'Sign in to publish or manage your Career ID.' : data.error || 'Could not update the directory.');
         return false;
       }
+      const synced = {
+        ...candidate,
+        careerId: data.profile?.careerId ?? candidate.careerId,
+        username: data.profile?.username ?? candidate.username,
+        publicPublished: data.published === true,
+      };
+      setProfile(synced);
+      saveCareerIdProfile(synced);
       if (announce) {
         flash(
           data.published
-            ? `Live on Student Network at /u/${candidate.username}`
+            ? `Live on Student Network at /in/${candidate.username}`
             : 'Removed from public Student Directory.',
         );
       }
@@ -248,8 +259,6 @@ export default function CareerIdBuilder({ embedded = false }: { embedded?: boole
       version: profile.version + 1,
       updatedAt: new Date().toISOString(),
     };
-    setProfile(next);
-    saveCareerIdProfile(next);
     await syncToDirectory(next, true);
   };
 
@@ -274,14 +283,15 @@ export default function CareerIdBuilder({ embedded = false }: { embedded?: boole
     URL.revokeObjectURL(url);
   };
 
-  const copyShareUrl = () => {
-    const url = `${window.location.origin}/u/${profile.username || 'student-profile'}`;
-    navigator.clipboard?.writeText(url).catch(() => {});
-    flash(
-      profile.publicPublished
-        ? `Public link copied: /u/${profile.username}`
-        : 'Link copied — enable Publish in Privacy so others can open it.',
-    );
+  const copyShareUrl = async () => {
+    if (!profile.publicPublished) {flash('Publish your profile before sharing the link.'); return;}
+    const url = new URL('/in/' + encodeURIComponent(profile.username), window.location.origin).href;
+    try {
+      await navigator.clipboard.writeText(url);
+      flash('Public profile link copied.');
+    } catch {
+      window.prompt('Copy the public profile link', url);
+    }
   };
 
   const addRole = () => {
@@ -365,10 +375,10 @@ export default function CareerIdBuilder({ embedded = false }: { embedded?: boole
       </Link>
       {profile.publicPublished && profile.username && (
         <Link
-          href={`/u/${profile.username}`}
+          href={`/in/${profile.username}#career-card-label`}
           className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-100"
         >
-          <Globe className="h-3.5 w-3.5" /> Public Profile
+          <Globe className="h-3.5 w-3.5" /> Public profile and QR card
         </Link>
       )}
       <button
@@ -411,7 +421,7 @@ export default function CareerIdBuilder({ embedded = false }: { embedded?: boole
               </Link>
               <div>
                 <p className="text-xs font-bold uppercase tracking-wider text-[#2563EB]">Syllabus Career ID</p>
-                <p className="text-xs text-slate-500">One verified profile. LinkedIn-style student network.</p>
+                <p className="text-xs text-slate-500">Create a profile and choose what to share.</p>
               </div>
             </div>
             {actionControls}
@@ -421,8 +431,8 @@ export default function CareerIdBuilder({ embedded = false }: { embedded?: boole
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <p className="text-xs font-bold uppercase tracking-wider text-[#2563EB]">Syllabus Career ID</p>
-            <h1 className="text-2xl font-bold text-[#0F172A]">Your Student Profile &amp; Public Network Card</h1>
-            <p className="text-sm text-slate-500">Complete once, reuse across drives, and optionally publish to the LinkedIn-style Student Directory.</p>
+            <h1 className="text-2xl font-bold text-[#0F172A]">Your profile and Career ID card</h1>
+            <p className="text-sm text-slate-500">Build your profile, then publish it to share your Career ID card.</p>
           </div>
           {actionControls}
         </div>
@@ -713,7 +723,7 @@ export default function CareerIdBuilder({ embedded = false }: { embedded?: boole
                     </button>
                   </div>
                   {usernameStatus.available === true && (
-                    <span className="mt-1 block text-xs font-semibold text-emerald-700">✓ Available as /u/{profile.username}</span>
+                    <span className="mt-1 block text-xs font-semibold text-emerald-700">✓ Available as /in/{profile.username}</span>
                   )}
                   {usernameStatus.available === false && (
                     <div className="mt-1 space-y-1 text-xs text-rose-700">
@@ -758,6 +768,13 @@ export default function CareerIdBuilder({ embedded = false }: { embedded?: boole
                 <label className="text-sm font-medium sm:col-span-2">
                   Professional Headline
                   <input value={profile.headline} onChange={(e) => updateProfile({ headline: e.target.value }, true)} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-[#2563EB] focus:outline-none" placeholder="B.Tech CSE | Aspiring Backend Engineer" />
+                </label>
+                <label className="text-xs font-semibold text-slate-700">
+                  Career stage
+                  <select value={profile.careerStage ?? ''} onChange={e => updateProfile({careerStage: (e.target.value || undefined) as CareerStage | undefined}, true)}
+                    className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                    <option value="">Choose a career stage</option>{CAREER_STAGES.map(stage => <option key={stage}>{stage}</option>)}
+                  </select>
                 </label>
                 <div className="flex flex-wrap items-center gap-2 sm:col-span-2">
                   <span className="text-xs font-semibold text-slate-500">Grounded headline ideas:</span>
@@ -1003,20 +1020,20 @@ export default function CareerIdBuilder({ embedded = false }: { embedded?: boole
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <h3 className="text-lg font-bold text-[#0F172A]">Privacy &amp; LinkedIn-Style Student Network</h3>
-                  <p className="text-xs text-slate-500">Opt-in only. Off by default. Only fields checked below are exposed on `/students` and `/u/{profile.username}`.</p>
+                  <p className="text-xs text-slate-500">Opt-in only. Off by default. Only fields checked below are exposed on `/students` and `/in/{profile.username}`.</p>
                 </div>
                 {profile.publicPublished && (
                   <Link
-                    href={`/u/${profile.username}`}
+                    href={`/in/${profile.username}`}
                     className="inline-flex items-center gap-1.5 rounded-xl bg-blue-50 px-3 py-1.5 text-xs font-bold text-[#1D4ED8] hover:bg-blue-100"
                   >
-                    Open /u/{profile.username} <ExternalLink className="h-3.5 w-3.5" />
+                    Open /in/{profile.username} <ExternalLink className="h-3.5 w-3.5" />
                   </Link>
                 )}
               </div>
               <div className="grid gap-3 sm:grid-cols-2">
                 <label className="flex cursor-pointer items-center justify-between rounded-xl border border-blue-200 bg-blue-50/40 p-4 text-sm">
-                  <span><strong>Publish to Student Directory</strong><br /><span className="text-xs text-slate-500">Show your LinkedIn-style student profile on /students &amp; /u/{profile.username}.</span></span>
+                  <span><strong>Publish to Student Directory</strong><br /><span className="text-xs text-slate-500">Show your LinkedIn-style student profile on /students &amp; /in/{profile.username}.</span></span>
                   <input type="checkbox" checked={profile.publicPublished} onChange={(e) => void handleTogglePublish(e.target.checked)} className="h-4 w-4 accent-[#2563EB]" />
                 </label>
                 <label className="flex cursor-pointer items-center justify-between rounded-xl border border-slate-200 p-4 text-sm">

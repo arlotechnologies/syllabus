@@ -1,4 +1,5 @@
 import {
+  CAREER_STAGES,
   type CareerIdProfile,
   type CoverTemplateId,
   type CredentialRecord,
@@ -8,14 +9,16 @@ import {
   type SkillEntry,
   safeHttpUrl,
 } from '@/lib/careerId';
-import { dbReady, query } from '@/lib/server/db';
+import { dbConfigured, dbReady, query } from '@/lib/server/db';
 import { validateUsername, normalizeUsername } from '@/lib/username';
+import { randomUUID } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 
 /** Strictly privacy-filtered public student profile for LinkedIn-style `/students` & `/u/[username]`. */
 export interface PublicStudentProfile {
   careerId: string;
+  careerStage?: CareerIdProfile['careerStage'];
   username: string;
   fullName: string;
   headline: string;
@@ -53,35 +56,25 @@ const VALID_WORK_MODES: CareerIdProfile['preferredWorkMode'][] = ['Remote', 'Hyb
 const DATA_DIR = path.join(process.cwd(), '.data');
 const DATA_FILE = path.join(DATA_DIR, 'career-id-directory.json');
 
-const memoryStore = new Map<string, PublicStudentProfile>();
-let loadedFile = false;
+type DirectoryEntry = { ownerId?: string; published: boolean; profile: PublicStudentProfile };
+const localAllowed = process.env.NODE_ENV !== 'production' && !dbConfigured;
 
-function readLocalFile(): void {
-  if (loadedFile) { return; }
-  loadedFile = true;
+function readLocalFile(): Map<string, DirectoryEntry> {
   try {
-    if (fs.existsSync(DATA_FILE)) {
-      const raw = JSON.parse(fs.readFileSync(DATA_FILE, 'utf8')) as PublicStudentProfile[];
-      if (Array.isArray(raw)) {
-        for (const p of raw) {
-          if (p && typeof p.username === 'string') {
-            memoryStore.set(p.username, p);
-          }
-        }
-      }
-    }
-  } catch {
-    // fallback to empty in-memory map if filesystem is unavailable
+    const rows = JSON.parse(fs.readFileSync(DATA_FILE, 'utf8')) as Array<DirectoryEntry | PublicStudentProfile>;
+    const entries = rows.map(row => 'profile' in row ? row : {profile: row, published: true});
+    return new Map(entries.map(entry => [entry.profile.username, entry]));
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') { return new Map(); }
+    throw error;
   }
 }
 
-function writeLocalFile(): void {
-  try {
-    fs.mkdirSync(DATA_DIR, { recursive: true });
-    fs.writeFileSync(DATA_FILE, JSON.stringify(Array.from(memoryStore.values()), null, 2), 'utf8');
-  } catch {
-    // serverless/read-only filesystem gracefully keeps in-memory state
-  }
+function writeLocalFile(entries: Map<string, DirectoryEntry>) {
+  fs.mkdirSync(DATA_DIR, { recursive: true });
+  const temporary = DATA_FILE + '.' + randomUUID() + '.tmp';
+  fs.writeFileSync(temporary, JSON.stringify([...entries.values()]), {encoding: 'utf8', mode: 0o600});
+  fs.renameSync(temporary, DATA_FILE);
 }
 
 const cleanStr = (v: unknown, max: number): string =>
@@ -152,7 +145,7 @@ export function sanitizeToPublicProfile(raw: Partial<CareerIdProfile>): PublicSt
           'project-demonstrated',
           'credential-verified',
         ].includes(String(s?.evidence))
-          ? s.evidence
+          ? (s.evidence === 'credential-verified' || s.evidence === 'assessed' ? 'self-reported' : s.evidence)
           : 'self-reported') as SkillEntry['evidence'],
       })).filter((s) => s.name)
     : [];
@@ -206,7 +199,7 @@ export function sanitizeToPublicProfile(raw: Partial<CareerIdProfile>): PublicSt
         credentialCode: cleanStr(c?.credentialCode, 60),
         verifyUrl: cleanUrl(c?.verifyUrl),
         status: (['self-reported', 'pending', 'verified'].includes(String(c?.status))
-          ? c.status
+          ? (c.status === 'verified' ? 'self-reported' : c.status)
           : 'self-reported') as CredentialRecord['status'],
       })).filter((c) => c.name)
     : [];
@@ -214,6 +207,7 @@ export function sanitizeToPublicProfile(raw: Partial<CareerIdProfile>): PublicSt
   return {
     careerId: cleanStr(raw.careerId, 32) || 'SYL-STUDENT',
     username,
+    careerStage: raw.careerStage && CAREER_STAGES.includes(raw.careerStage) ? raw.careerStage : undefined,
     fullName,
     headline: cleanStr(raw.headline, 180),
     summary: cleanStr(raw.summary, 1500),
@@ -226,8 +220,8 @@ export function sanitizeToPublicProfile(raw: Partial<CareerIdProfile>): PublicSt
       : [],
     preferredWorkMode,
     hasResume: Boolean(raw.hasResume),
-    ...(vis.showEmail && raw.email ? { email: cleanStr(raw.email, 160) } : {}),
-    ...(vis.showPhone && raw.phone ? { phone: cleanStr(raw.phone, 32) } : {}),
+    ...(vis.showEmail === true && raw.email ? { email: cleanStr(raw.email, 160) } : {}),
+    ...(vis.showPhone === true && raw.phone ? { phone: cleanStr(raw.phone, 32) } : {}),
     linkedinUrl: cleanUrl(raw.linkedinUrl),
     githubUrl: cleanUrl(raw.githubUrl),
     portfolioUrl: cleanUrl(raw.portfolioUrl),
@@ -240,49 +234,55 @@ export function sanitizeToPublicProfile(raw: Partial<CareerIdProfile>): PublicSt
   };
 }
 
-export async function publishStudentProfile(raw: Partial<CareerIdProfile>): Promise<{ ok: boolean; profile?: PublicStudentProfile; error?: string }> {
-  const sanitized = sanitizeToPublicProfile(raw);
-  if (!sanitized) {
-    return { ok: false, error: 'Enter a valid full name and username (3–30 lowercase letters, numbers, hyphens) before publishing.' };
-  }
+const unavailable = { ok: false as const, status: 503, error: 'Career ID storage is unavailable.' };
+const conflict = { ok: false as const, status: 409, error: 'That handle is reserved or your account already has a permanent Career ID handle.' };
 
-  if (await dbReady()) {
-    try {
-      await query(
-        `INSERT INTO student_career_directory (username, career_id, full_name, payload, updated_at)
-         VALUES ($1, $2, $3, $4::jsonb, NOW())
-         ON CONFLICT (username) DO UPDATE
-           SET career_id = EXCLUDED.career_id,
-               full_name = EXCLUDED.full_name,
-               payload = EXCLUDED.payload,
-               updated_at = NOW()`,
-        [sanitized.username, sanitized.careerId, sanitized.fullName, JSON.stringify(sanitized)],
+export async function publishStudentProfile(raw: Partial<CareerIdProfile>, ownerId: string) {
+  const profile = sanitizeToPublicProfile(raw);
+  if (!profile) {return {ok: false as const, status: 400, error: 'Enter a valid name and profile handle.'};}
+  profile.careerId = 'SYL-' + new Date().getUTCFullYear() + '-' + randomUUID().replaceAll('-', '').slice(0, 20).toUpperCase();
+  try {
+    if (await dbReady()) {
+      const [row] = await query<{payload: PublicStudentProfile}>(
+        `INSERT INTO student_career_directory (username, career_id, full_name, payload, owner_id)
+          VALUES ($1,$2,$3,$4::jsonb,$5)
+          ON CONFLICT (username) DO UPDATE SET full_name=EXCLUDED.full_name,
+            payload=jsonb_set(EXCLUDED.payload, '{careerId}', to_jsonb(student_career_directory.career_id)),
+            is_published=TRUE, updated_at=NOW()
+          WHERE student_career_directory.owner_id=EXCLUDED.owner_id
+          RETURNING payload`, [profile.username,profile.careerId,profile.fullName,JSON.stringify(profile),ownerId],
       );
-      return { ok: true, profile: sanitized };
-    } catch {
-      // fall through to local store if table not yet migrated
+      return row ? {ok:true as const,profile:row.payload} : conflict;
     }
+    if (!localAllowed) {return unavailable;}
+    const all = readLocalFile();
+    const current = all.get(profile.username);
+    if ((current && current.ownerId !== ownerId) ||
+        [...all.values()].some(entry => entry.ownerId === ownerId && entry.profile.username !== profile.username)) {return conflict;}
+    if (current) {profile.careerId = current.profile.careerId;}
+    all.set(profile.username,{ownerId,published:true,profile});
+    writeLocalFile(all);
+    return {ok:true as const,profile};
+  } catch (error) {
+    return (error as {code?: string}).code === '23505' ? conflict : unavailable;
   }
-
-  readLocalFile();
-  memoryStore.set(sanitized.username, sanitized);
-  writeLocalFile();
-  return { ok: true, profile: sanitized };
 }
 
-export async function unpublishStudentProfile(usernameRaw: string): Promise<void> {
+export async function unpublishStudentProfile(usernameRaw: string, ownerId: string) {
   const username = normalizeUsername(usernameRaw);
-  if (!username) { return; }
-  if (await dbReady()) {
-    try {
-      await query(`DELETE FROM student_career_directory WHERE username = $1`, [username]);
-    } catch {
-      // fall through
+  try {
+    if (await dbReady()) {
+      const rows = await query('UPDATE student_career_directory SET is_published=FALSE WHERE owner_id=$1 AND username=$2 RETURNING username', [ownerId,username]);
+      return rows.length ? {ok:true as const} : conflict;
     }
-  }
-  readLocalFile();
-  memoryStore.delete(username);
-  writeLocalFile();
+    if (!localAllowed) {return unavailable;}
+    const all = readLocalFile();
+    const current = all.get(username);
+    if (!current || current.ownerId !== ownerId) {return conflict;}
+    all.set(username,{...current,published:false});
+    writeLocalFile(all);
+    return {ok:true as const};
+  } catch {return unavailable;}
 }
 
 export async function listPublicStudentProfiles(filters?: {
@@ -295,16 +295,15 @@ export async function listPublicStudentProfiles(filters?: {
   if (await dbReady()) {
     try {
       const rows = await query<{ payload: PublicStudentProfile }>(
-        `SELECT payload FROM student_career_directory ORDER BY updated_at DESC LIMIT 200`,
+        `SELECT payload FROM student_career_directory WHERE is_published ORDER BY updated_at DESC LIMIT 200`,
       );
       profiles = rows.map((r) => r.payload).filter(Boolean);
     } catch {
       profiles = [];
     }
   }
-  if (profiles.length === 0) {
-    readLocalFile();
-    profiles = Array.from(memoryStore.values()).toSorted((a, b) =>
+  if (localAllowed) {
+    profiles = [...readLocalFile().values()].filter(entry => entry.published).map(entry => entry.profile).toSorted((a, b) =>
       (b.updatedAt || '').localeCompare(a.updatedAt || ''),
     );
   }
@@ -344,7 +343,7 @@ export async function getPublicStudentProfile(usernameRaw: string): Promise<Publ
   if (await dbReady()) {
     try {
       const rows = await query<{ payload: PublicStudentProfile }>(
-        `SELECT payload FROM student_career_directory WHERE username = $1 LIMIT 1`,
+        `SELECT payload FROM student_career_directory WHERE username = $1 AND is_published LIMIT 1`,
         [username],
       );
       if (rows[0]?.payload) { return rows[0].payload; }
@@ -353,6 +352,7 @@ export async function getPublicStudentProfile(usernameRaw: string): Promise<Publ
     }
   }
 
-  readLocalFile();
-  return memoryStore.get(username) ?? null;
+  if (!localAllowed) {return null;}
+  const entry = readLocalFile().get(username);
+  return entry?.published ? entry.profile : null;
 }

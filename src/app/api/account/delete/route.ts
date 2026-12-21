@@ -35,6 +35,7 @@ export async function DELETE(request: Request) {
     backend = 'postgres';
     // Cascade/cleanup user records across known tables safely
     const cleanups: [string, string, unknown[]][] = [
+      ['student_career_directory', `DELETE FROM student_career_directory WHERE owner_id = $1`, [session.uid]],
       ['student_profiles', `DELETE FROM student_profiles WHERE user_id = $1`, [session.uid]],
       ['app_state', `DELETE FROM app_state WHERE user_id = $1`, [session.uid]],
       ['saved_jobs', `DELETE FROM saved_jobs WHERE user_id = $1`, [session.uid]],

@@ -68,7 +68,15 @@ export interface VisibilitySettings {
   showCredentials: boolean;
 }
 
+export const CAREER_STAGES = [
+  'School student', 'Undergraduate', 'Postgraduate', 'Research scholar',
+  'Fresher', 'Working professional', 'Freelancer', 'Educator',
+] as const;
+
+export type CareerStage = typeof CAREER_STAGES[number];
+
 export interface CareerIdProfile {
+  careerStage?: CareerStage;
   careerId: string;
   username: string;
   fullName: string;

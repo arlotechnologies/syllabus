@@ -5,6 +5,7 @@
  *
  *   npm run db:setup            create or update the tables
  *   npm run db:setup -- --sql   also rewrite db/schema.sql from the app's schema
+ *   npm run db:setup -- --career-id   apply only the Career ID migration
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
@@ -34,8 +35,9 @@ function schemaStatements() {
   return [...body.matchAll(/`([^`]*)`/g)].map((m) => m[1].trim()).filter(Boolean);
 }
 
-const statements = schemaStatements();
-if (process.argv.includes('--sql')) {
+const careerIdOnly = process.argv.includes('--career-id');
+const statements = careerIdOnly ? [] : schemaStatements();
+if (!careerIdOnly && process.argv.includes('--sql')) {
   mkdirSync(path.join(root, 'db'), { recursive: true });
   const text = '-- Syllabus database schema (generated from src/lib/server/schema.ts by `npm run db:setup -- --sql`).\n'
     + '-- Every statement is idempotent; the app also runs them on first use.\n\n'
@@ -77,6 +79,13 @@ try { host = new URL(url).hostname; } catch { /* keep the generic name */ }
 const sql = neon(url);
 try {
   console.log(`Connecting to ${host} ...`);
+  if (careerIdOnly) {
+    const migration = splitSqlStatements(readFileSync(path.join(root, 'db', 'career-id.sql'), 'utf8'));
+    await sql.transaction(migration.map(statement => sql.query(statement)));
+    const [verified] = await sql.query(`SELECT count(*)::int AS total FROM student_career_directory`);
+    console.log(`Career ID migration applied. Directory records: ${verified.total}.`);
+    process.exit(0);
+  }
   for (const statement of statements) { await sql.query(statement); }
   console.log(`Applied ${statements.length} core schema statements (src/lib/server/schema.ts).`);
 

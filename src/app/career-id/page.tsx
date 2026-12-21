@@ -3,8 +3,8 @@ import { DEFAULT_URL, generateMetadata as buildMetadata } from '@/utils/generate
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = buildMetadata(
-  'Syllabus Career ID | Student Profile & LinkedIn-Style Portfolio',
-  'Create your Syllabus Career ID once, upload your resume for ATS auto-fill, and publish an opt-in LinkedIn-style student profile on the Syllabus Student Network.',
+  'Syllabus Career ID | Professional Profile & QR Card',
+  'Create your Syllabus Career ID, build your professional profile and share it through a downloadable QR card.',
   `${DEFAULT_URL.replace(/\/$/, '')}/career-id`,
 );
 
