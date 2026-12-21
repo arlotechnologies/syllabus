@@ -17,6 +17,7 @@ import {
   Globe,
   Image as ImageIcon,
   Menu,
+  Link2,
   Mic,
   MicOff,
   PanelLeftClose,
@@ -39,7 +40,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AI_AGENTS, type AIAgent, type AgentId, getAgent, WELCOME_CHIPS } from '../agents/registry';
 import { AgentAvatar } from '../effects/AgentAvatar';
 import { BeamComposer } from '../effects/BeamComposer';
-import { GooeyTools } from '../effects/GooeyTools';
 import { MetalAction, StudioBadge } from '../effects/MetalAction';
 import { ThinkingIndicator } from '../effects/ThinkingIndicator';
 import { VoiceGlowComposer, useMicrophone } from '../effects/VoiceGlowComposer';
@@ -106,7 +106,7 @@ function groupConversations(items: ChatConversation[]): { label: string; items: 
 
 export default function AIWorkspace() {
   const [hydrated, setHydrated] = useState(false);
-  const [dark, setDark] = useState(false);
+  const dark = true;
   const [authState, setAuthState] = useState<'checking' | 'signed-in' | 'signed-out'>('checking');
   const [signedInUser, setSignedInUser] = useState<{ fullName?: string; email?: string; role?: string } | null>(null);
 
@@ -127,6 +127,12 @@ export default function AIWorkspace() {
   const [input, setInput] = useState('');
   const [focused, setFocused] = useState(false);
   const [toolsOpen, setToolsOpen] = useState(false);
+  const [linkOpen, setLinkOpen] = useState(false);
+  const uploadButton = useRef<HTMLButtonElement>(null);
+  const attachmentPanel = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (toolsOpen) {attachmentPanel.current?.querySelector('button')?.focus();}
+  }, [toolsOpen]);
   const [deepResearch, setDeepResearch] = useState(false);
   const [files, setFiles] = useState<Attachment[]>([]);
   const [readingFiles, setReadingFiles] = useState(false);
@@ -173,16 +179,6 @@ export default function AIWorkspace() {
     setResponseLanguage(safeLoad<ResponseLanguage>(AI_STORAGE_KEYS.language, 'auto'));
     setHydrated(true);
 
-    const checkDark = () => {
-      const isDark =
-        document.documentElement.classList.contains('dark') ||
-        window.matchMedia?.('(prefers-color-scheme: dark)').matches;
-      setDark(Boolean(isDark));
-    };
-    checkDark();
-    const obs = new MutationObserver(checkDark);
-    obs.observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'data-theme'] });
-
     void fetch('/api/auth/session', { cache: 'no-store' })
       .then((r) => r.json())
       .then((d: { profile?: { fullName?: string; email?: string; role?: string } | null }) => {
@@ -211,7 +207,6 @@ export default function AIWorkspace() {
       .catch(() => setHealth({ ok: false }));
 
     return () => {
-      obs.disconnect();
       abortRef.current?.abort();
       recogRef.current?.stop();
       mic.stop();
@@ -466,7 +461,7 @@ export default function AIWorkspace() {
         if (cards.length) {
           finalReply = 'Showing verified Syllabus platform records below. Live AI chat generation could not be reached right now.';
         } else {
-          setError('Could not reach Sarvam AI. Sign in and set SARVAM_API_KEY in .env.local.');
+          setError('Could not reach the AI provider. Please try again.');
           setBusy(false);
           setStreamText('');
           return '';
@@ -646,7 +641,13 @@ export default function AIWorkspace() {
 
   const renderComposer = (centered = false) => (
     <div
-      className={`w-full ${centered ? 'mx-auto max-w-3xl' : 'mx-auto max-w-4xl'}`}
+      className={`ai-composer relative z-10 w-full ${centered ? 'mx-auto max-w-3xl' : 'mx-auto max-w-4xl'}`}
+      onBlur={event => {
+        if (!event.currentTarget.contains(event.relatedTarget)) {setToolsOpen(false); setLinkOpen(false);}
+      }}
+      onKeyDown={event => {
+        if (event.key === 'Escape' && toolsOpen) {setToolsOpen(false); setLinkOpen(false); uploadButton.current?.focus();}
+      }}
       onDragOver={(e) => { e.preventDefault(); setDragActive(true); }}
       onDragLeave={() => setDragActive(false)}
       onDrop={(e) => {
@@ -655,6 +656,26 @@ export default function AIWorkspace() {
         if (e.dataTransfer.files?.length) { void attachFiles(e.dataTransfer.files); }
       }}
     >
+      {toolsOpen && <div ref={attachmentPanel} id="ai-attachment-options"
+                    className="ai-attachment-panel relative z-40 mb-2 w-60 max-w-full rounded-2xl border border-white/20 bg-[#20271d] p-1.5 text-[#f0e5c8] shadow-xl">
+                    <button type="button" className="ai-attachment-option" onClick={() => {setToolsOpen(false); uploadButton.current?.focus(); fileInputRef.current?.click();}}><FileText size={17} aria-hidden /> Upload files</button>
+                    <button type="button" className="ai-attachment-option" onClick={() => {setToolsOpen(false); uploadButton.current?.focus(); imageInputRef.current?.click();}}><ImageIcon size={17} aria-hidden /> Upload images</button>
+                    <button type="button" className="ai-attachment-option" aria-expanded={linkOpen} onClick={() => setLinkOpen(!linkOpen)}><Link2 size={17} aria-hidden /> Add a link</button>
+                    {linkOpen && <form className="space-y-2 p-2" onSubmit={event => {
+                      event.preventDefault();
+                      const raw = String(new FormData(event.currentTarget).get('url') ?? '').trim();
+                      try {
+                        const url = new URL(raw);
+                        if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password) {throw new Error();}
+                        setInput(previous => previous.trimEnd() + (previous.trim() ? '\n' : '') + url.href);
+                        setToolsOpen(false); setLinkOpen(false); textareaRef.current?.focus();
+                      } catch {setError('Enter a public HTTP or HTTPS link.');}
+                    }}>
+                      <input aria-label="Link URL" name="url" type="url" required placeholder="https://example.com"
+                        className="w-full rounded-md border border-white/20 bg-transparent p-2 text-sm" />
+                      <button type="submit" className="ai-attachment-option">Insert link</button>
+                    </form>}
+                  </div>}
       <VoiceGlowComposer
         stream={mic.stream}
         active={dictating || busy}
@@ -663,8 +684,8 @@ export default function AIWorkspace() {
         type="default"
         strength={0.55}
       >
-        <BeamComposer active={focused || busy || dragActive} dark={dark} size="md" colorVariant="ocean" strength={busy ? 0.8 : 0.45}>
-          <div className={`rounded-3xl border bg-white p-3.5 shadow-[0_12px_36px_rgba(15,23,42,0.06)] transition sm:p-4 dark:bg-[#181D26] ${dragActive ? 'border-[#2563EB]' : 'border-[#DCE4F0] dark:border-white/10'}`}>
+        <BeamComposer active={focused || busy || dragActive} dark size="md" colorVariant="ocean" strength={busy ? 0.8 : 0.45}>
+          <div className={`ai-composer-surface rounded-3xl border bg-white p-3.5 shadow-[0_12px_36px_rgba(15,23,42,0.06)] transition sm:p-4 dark:bg-[#181D26] ${dragActive ? 'border-[#2563EB]' : 'border-[#DCE4F0] dark:border-white/10'}`}>
             {/* Attachment Previews */}
             {(files.length > 0 || readingFiles) && (
               <div className="mb-2 flex flex-wrap gap-1.5 px-1">
@@ -693,7 +714,7 @@ export default function AIWorkspace() {
                 if (imgs.length) { void attachFiles(imgs); }
               }}
               onKeyDown={(e) => {
-                if (e.key === 'Enter' && !e.shiftKey) {
+                if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
                   e.preventDefault();
                   void sendMessage();
                 }
@@ -705,27 +726,12 @@ export default function AIWorkspace() {
 
             <div className="mt-2 flex items-center justify-between gap-2">
               <div className="flex items-center gap-1.5">
-                <GooeyTools
-                  open={toolsOpen}
-                  fill={dark ? '#181D26' : '#FFFFFF'}
-                  trigger={
-                    <button
-                      type="button"
-                      aria-label="Open AI tools"
-                      aria-expanded={toolsOpen}
-                      onClick={() => setToolsOpen((o) => !o)}
-                      className="grid size-9 cursor-pointer place-items-center rounded-full border border-[#DFE4EB] bg-white text-[#1A1A1C] hover:bg-[#F4F2FE] dark:border-white/15 dark:bg-[#181D26] dark:text-slate-100"
-                    >
-                      <Plus className={`size-4 transition ${toolsOpen ? 'rotate-45' : ''}`} />
-                    </button>
-                  }
-                  items={[
-                    { id: 'doc', label: 'Upload document', icon: <FileText className="size-4" />, x: 0, y: -52, onClick: () => { setToolsOpen(false); fileInputRef.current?.click(); } },
-                    { id: 'img', label: 'Upload image', icon: <ImageIcon className="size-4" />, x: 46, y: -42, onClick: () => { setToolsOpen(false); imageInputRef.current?.click(); } },
-                    { id: 'res', label: 'Deep Research', icon: <Globe className="size-4" />, x: 76, y: 0, active: deepResearch, onClick: () => { setDeepResearch((v) => !v); setToolsOpen(false); } },
-                    { id: 'code', label: 'Coding Assistant', icon: <FileCode2 className="size-4" />, x: -46, y: -42, onClick: () => { setAgentId('coding'); setToolsOpen(false); } },
-                  ]}
-                />
+                <button ref={uploadButton} type="button" aria-label="Add attachment"
+                    aria-expanded={toolsOpen} aria-controls="ai-attachment-options"
+                    onClick={() => {setToolsOpen(!toolsOpen); setLinkOpen(false);}}
+                    className="grid size-11 cursor-pointer place-items-center rounded-full border border-white/20 text-[#e6f1d4] hover:bg-white/10">
+                    <Plus size={20} aria-hidden />
+                  </button>
 
                 <button
                   type="button"
@@ -783,7 +789,7 @@ export default function AIWorkspace() {
         </BeamComposer>
       </VoiceGlowComposer>
 
-      <input ref={fileInputRef} type="file" hidden multiple accept=".pdf,.doc,.docx,.txt,.md,.csv,.json,.py,.js,.ts,.java,.cpp,.c,.sql" onChange={(e) => { if (e.target.files) { void attachFiles(e.target.files); } e.target.value = ''; }} />
+      <input ref={fileInputRef} type="file" hidden multiple accept=".pdf,.doc,.docx,.txt,.md,.csv,.json,.py,.js,.ts,.java,.cpp,.c,.sql" onChange={(e) => { if (e.target.files?.length) { void attachFiles(e.target.files); } e.target.value = ''; }} />
       <input ref={imageInputRef} type="file" hidden multiple accept="image/*" onChange={(e) => { if (e.target.files) { void attachFiles(e.target.files); } e.target.value = ''; }} />
     </div>
   );
@@ -919,9 +925,9 @@ export default function AIWorkspace() {
   );
 
   const mainChatView = (
-    <div className="flex h-full min-h-0 flex-1 flex-col bg-[#FCFCFD] dark:bg-[#0F1217]">
+    <div className="ai-chat-pane flex h-full min-h-0 flex-1 flex-col bg-[#FCFCFD] dark:bg-[#0F1217]">
       {/* Compact Header */}
-      <header className="flex shrink-0 items-center justify-between gap-2 border-b border-[#DFE4EB]/80 bg-white/90 px-3 py-2.5 backdrop-blur sm:px-4 dark:border-white/10 dark:bg-[#0F1217]/90">
+      <header className="ai-toolbar flex shrink-0 items-center justify-between gap-2 border-b border-[#DFE4EB]/80 bg-white/90 px-3 py-2.5 backdrop-blur sm:px-4 dark:border-white/10 dark:bg-[#0F1217]/90">
         <div className="flex items-center gap-2">
           <button
             type="button"
@@ -953,12 +959,12 @@ export default function AIWorkspace() {
                 }`}
               >
                 <span className={`size-1.5 rounded-full ${health.ok ? 'bg-emerald-500' : 'bg-amber-500'}`} />
-                {health.ok ? 'Sarvam-105B Live' : 'API Key Needed'}
+                {health.ok ? 'Sarvam AI' : 'AI unavailable'}
               </span>
             )}
           </div>
           <select
-            aria-label="Sarvam model selector"
+            aria-label="AI model selector"
             value={modelCategory}
             onChange={(e) => setModelCategory(e.target.value as ModelCategory)}
             className="hidden rounded-lg border border-[#DFE4EB] bg-transparent px-2 py-1 text-xs font-medium text-[#5F636B] focus:outline-none sm:block dark:border-white/15 dark:text-slate-300"
@@ -1024,7 +1030,7 @@ export default function AIWorkspace() {
           const el = e.currentTarget;
           setShowScrollBtn(el.scrollHeight - el.scrollTop - el.clientHeight > 220);
         }}
-        className="relative flex-1 overflow-y-auto px-4 py-6 sm:px-6"
+        className="ai-conversation relative flex-1 overflow-y-auto px-4 py-6 sm:px-6"
       >
         {visibleMessages.length === 0 && !busy ? (
           <div className="ai-welcome">
@@ -1061,7 +1067,7 @@ export default function AIWorkspace() {
                         ))}
                       </div>
                     ) : null}
-                    <div className="max-w-[85%] rounded-3xl rounded-br-md bg-gradient-to-r from-[#2563EB] to-[#4F46E5] px-5 py-3 text-[15.5px] leading-relaxed whitespace-pre-wrap text-white shadow-sm">
+                    <div className="ai-user-message max-w-[85%] rounded-3xl rounded-br-md bg-gradient-to-r from-[#2563EB] to-[#4F46E5] px-5 py-3 text-[15.5px] leading-relaxed whitespace-pre-wrap text-white shadow-sm">
                       {m.shown ?? m.content}
                     </div>
                   </div>
@@ -1074,7 +1080,7 @@ export default function AIWorkspace() {
                   <div className="mt-0.5 shrink-0">
                     <AgentAvatar type={msgAgent.avatar} state="default" size={32} dark={dark} interactive={false} label={msgAgent.name} />
                   </div>
-                  <div className="min-w-0 flex-1 text-[#1A1A1C] dark:text-slate-100">
+                  <div className="ai-assistant-response min-w-0 flex-1 text-[#1A1A1C] dark:text-slate-100">
                     {m.modelUsed && (
                       <p className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-[#5F636B] dark:text-slate-400">
                         {msgAgent.name} · {m.modelUsed}
@@ -1176,10 +1182,10 @@ export default function AIWorkspace() {
   }
 
   return (
-    <div className="ai-desk flex h-dvh w-full overflow-hidden bg-[#FCFCFD] dark:bg-[#0F1217]">
+    <div className="dark ai-desk ai-authenticated flex h-dvh w-full overflow-hidden bg-[#FCFCFD] dark:bg-[#0F1217]">
       {/* Desktop Sidebar */}
       {sidebarOpen && (
-        <aside className="hidden h-full w-72 shrink-0 border-r border-[#DCE4F0] lg:block dark:border-white/10">
+        <aside className="ai-rail hidden h-full w-72 shrink-0 border-r border-[#DCE4F0] lg:block dark:border-white/10">
           {sidebarContent}
         </aside>
       )}
@@ -1187,7 +1193,7 @@ export default function AIWorkspace() {
       {/* Mobile Slide-Out Sidebar */}
       {mobileDrawer && (
         <div className="fixed inset-0 z-50 flex lg:hidden">
-          <div className="w-72 max-w-[82vw] border-r border-[#DFE4EB] shadow-2xl dark:border-white/10">
+          <div className="ai-rail w-72 max-w-[82vw] border-r border-[#DFE4EB] shadow-2xl dark:border-white/10">
             {sidebarContent}
           </div>
           <button type="button" aria-label="Close navigation" className="flex-1 bg-black/40" onClick={() => setMobileDrawer(false)} />

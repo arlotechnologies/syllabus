@@ -309,3 +309,6 @@ body:has(.metro-workspace) footer { display:none; }
 .startup-form button[type=button] { color:var(--startup-accent); font-size:.88rem; font-weight:600; min-height:38px; }
 .startup-form button:disabled { opacity:.55; cursor:not-allowed; }
 .startup-section-nav a:hover svg,.startup-form h2 svg,.metro-workspace dialog h2 svg,.startup-category-links svg { color:var(--startup-accent); }
+
+.startup-required { color:#a82c4c; font-weight:750; }
+.dark .startup-required { color:#ff8ca9; }

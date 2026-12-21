@@ -1,6 +1,6 @@
 /* ──────── Unified Job Engine Types ──────── */
 
-export type JobSource = 'greenhouse' | 'remoteok' | 'arbeitnow' | 'himalayas' | 'freejobalert';
+export type JobSource = 'greenhouse' | 'remoteok' | 'arbeitnow' | 'himalayas' | 'freejobalert' | 'startup-map';
 
 export interface UnifiedJob {
   id: string;

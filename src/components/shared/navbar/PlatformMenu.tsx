@@ -50,6 +50,11 @@ const integrationLinks: IntegrationLink[] = [
     icon: CareerIconV2,
   },
   {
+    label: 'Find Jobs',
+    href: '/jobs',
+    icon: CareerIconV2,
+  },
+  {
     label: 'Startup Map',
     href: '/startup-map',
     icon: IntegrationIconV2,

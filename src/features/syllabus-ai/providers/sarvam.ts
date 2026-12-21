@@ -59,6 +59,7 @@ export async function requestSarvamStream(opts: {
     signal: opts.signal,
     headers: {
       'Content-Type': 'application/json',
+      Accept: 'text/event-stream',
       Authorization: `Bearer ${SARVAM_CONFIG.apiKey}`,
       'api-subscription-key': SARVAM_CONFIG.apiKey,
     },
@@ -79,33 +80,32 @@ export function toVisibleTextStream(upstream: ReadableStream<Uint8Array>): Reada
   return new ReadableStream<Uint8Array>({
     async pull(ctl) {
       try {
-        const { done, value } = await reader.read();
-        if (done) {
-          ctl.close();
-          return;
-        }
-        buf += dec.decode(value, { stream: true });
-        const lines = buf.split('\n');
-        buf = lines.pop() ?? '';
-        for (const raw of lines) {
-          const line = raw.trim();
-          if (!line.startsWith('data:')) { continue; }
-          const data = line.slice(5).trim();
-          if (!data || data === '[DONE]') { continue; }
-          try {
-            const parsed = JSON.parse(data) as {
-              choices?: {
-                delta?: { content?: string; reasoning_content?: string };
-                message?: { content?: string };
-              }[];
-            };
-            const token = parsed.choices?.[0]?.delta?.content ?? parsed.choices?.[0]?.message?.content;
-            if (typeof token === 'string' && token.length > 0) {
-              ctl.enqueue(enc.encode(token));
+        // A chunk can contain only reasoning deltas or half of an SSE line.
+        // Keep reading until the caller gets visible text or reaches EOF.
+        for (;;) {
+          const { done, value } = await reader.read();
+          buf += done ? dec.decode() : dec.decode(value, { stream: true });
+          const lines = buf.split('\n');
+          buf = done ? '' : lines.pop() ?? '';
+          let visible = '';
+          for (const raw of lines) {
+            const line = raw.trim();
+            if (!line.startsWith('data:')) { continue; }
+            const data = line.slice(5).trim();
+            if (!data || data === '[DONE]') { continue; }
+            try {
+              const parsed = JSON.parse(data) as {
+                choices?: { delta?: { content?: string }; message?: { content?: string } }[];
+              };
+              const token = parsed.choices?.[0]?.delta?.content ?? parsed.choices?.[0]?.message?.content;
+              if (typeof token === 'string') { visible += token; }
+            } catch {
+              // Ignore malformed SSE lines.
             }
-          } catch {
-            // Skip partial/non-JSON SSE heartbeat lines
           }
+          if (visible) { ctl.enqueue(enc.encode(visible)); }
+          if (done) { ctl.close(); }
+          if (visible || done) { return; }
         }
       } catch (err) {
         ctl.error(err);

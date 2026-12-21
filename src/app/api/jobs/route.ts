@@ -18,6 +18,7 @@ export async function GET(request: Request) {
     const type = (searchParams.get('type') ?? 'all').toLowerCase();
     const sort = searchParams.get('sort') ?? 'new';
     const page = positiveInteger(searchParams.get('page'), 1, 1_000_000);
+    const ids = new Set(searchParams.getAll('id').slice(0, 150));
     const limit = positiveInteger(searchParams.get('limit'), 20, 100);
     let cache = await getJobCache();
     if (!cache) { cache = await refreshCacheNow(null); }
@@ -29,11 +30,13 @@ export async function GET(request: Request) {
     }
     if (!cache) { return NextResponse.json({ success: false, error: 'The job feed is refreshing. Try again shortly.' }, { status: 503 }); }
     const list = cache.jobs.filter((job) => {
+      if (ids.size && !ids.has(job.id)) { return false; }
+      if (sector === 'startup' && job.source !== 'startup-map') { return false; }
       if (sector === 'govt' && !(job.isGovt || job.source === 'freejobalert')) { return false; }
-      if (sector === 'tech' && !['greenhouse', 'arbeitnow'].includes(job.source)) { return false; }
+      if (sector === 'tech' && !['greenhouse', 'arbeitnow', 'startup-map'].includes(job.source)) { return false; }
       if (sector === 'remote' && !(['himalayas', 'remoteok'].includes(job.source) || job.location.toLowerCase().includes('remote'))) { return false; }
       if (type !== 'all' && !job.type.toLowerCase().includes(type)) { return false; }
-      return !q || (job.title + ' ' + job.company + ' ' + job.location + ' ' + job.skills.join(' ') + ' ' + job.about).toLowerCase().includes(q);
+      return !q || (job.title + ' ' + job.company + ' ' + job.location + ' ' + job.skills.join(' ') + ' ' + job.category + ' ' + job.about).toLowerCase().includes(q);
     });
     if (sort === 'az') { list.sort((a, b) => a.title.localeCompare(b.title) || a.id.localeCompare(b.id)); }
     const offset = (page - 1) * limit;

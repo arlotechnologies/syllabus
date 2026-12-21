@@ -9,7 +9,19 @@ export const canAcceptStartupSubmissions = () => process.env.STARTUP_SUBMISSIONS
 export function isSameOrigin(request: Request) {
   const origin = request.headers.get('origin');
   if (!origin) { return false; }
-  return origin === new URL(request.url).origin || origin === process.env.STARTUP_PUBLIC_ORIGIN;
+  const target = new URL(request.url);
+  if (origin === target.origin || origin === process.env.STARTUP_PUBLIC_ORIGIN) { return true; }
+  if (process.env.NODE_ENV !== 'development') { return false; }
+
+  // Next can use localhost internally even when the browser opens 127.0.0.1.
+  try {
+    const source = new URL(origin);
+    const loopback = new Set(['localhost', '127.0.0.1', '[::1]']);
+    return loopback.has(target.hostname) && loopback.has(source.hostname) &&
+      source.protocol === target.protocol && source.port === target.port;
+  } catch {
+    return false;
+  }
 }
 
 // Development has no external database by default. Keep private data outside public assets.

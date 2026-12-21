@@ -11,7 +11,7 @@ const PinPicker = dynamic(() => import('./OfficePinPicker'), { ssr: false });
 export function SubmitStartup({ enabled = true }: { enabled?: boolean }) {
   const [website, setWebsite] = useState('');
   const [company, setCompany] = useState('');
-  const [office, setOffice] = useState('active');
+  const [office, setOffice] = useState('');
   let domain = '';
   try { domain = new URL(website).hostname.replace(/^www\./,''); } catch { /* Waiting for a complete URL. */ }
   const [address, setAddress] = useState('');
@@ -56,17 +56,18 @@ export function SubmitStartup({ enabled = true }: { enabled?: boolean }) {
   }
   if (status?.kind === 'success') {return <div className="startup-content-card" role="status">{status.message}</div>;}
   return <form className="startup-content-card startup-form" onSubmit={submit}>
+    <p>Fields marked <span className="startup-required">*</span> are required.</p>
     <h2><Building2 size={20} aria-hidden />Venture details</h2>
-    <label>Company name<input name="company" value={company} onChange={e => setCompany(e.target.value)} autoComplete="organization" minLength={2} maxLength={120} required /></label>
-    <label>Official website<input name="website" value={website} onChange={e => setWebsite(e.target.value)} type="url" autoComplete="url" maxLength={300} placeholder="https://company.example" required /></label>
+    <label><span>Company name <span className="startup-required" aria-hidden="true">*</span></span><input name="company" value={company} onChange={e => setCompany(e.target.value)} autoComplete="organization" minLength={2} maxLength={120} required /></label>
+    <label><span>Official website <span className="startup-required" aria-hidden="true">*</span></span><input name="website" value={website} onChange={e => setWebsite(e.target.value)} type="url" autoComplete="url" maxLength={300} placeholder="https://company.example" required /></label>
     {domain && <img alt="" width={48} height={48} src={'https://www.google.com/s2/favicons?sz=128&domain='+encodeURIComponent(domain)} />}
     <small>{domain || 'Enter a website URL to preview its logo'}</small>
     <button type="button" disabled={!domain} onClick={() => setCompany(domain.split('.')[0])}><WandSparkles size={16} aria-hidden />Auto-fill name from domain</button>
     <label>Founder name (optional)<input name="founder" maxLength={100} /></label>
-    <label>Funding stage<select name="stage"><option value="">Select stage</option>{['Pre-Seed','Seed','Series A','Series B','Series C','Series D+','Series E+','Growth','Bootstrapped','Acquired','Public / IPO','Other'].map(stage => <option key={stage}>{stage}</option>)}</select></label>
+    <label><span>Funding stage <span className="startup-required" aria-hidden="true">*</span></span><select name="stage" required><option value="">Select stage</option>{['Pre-Seed','Seed','Series A','Series B','Series C','Series D+','Series E+','Growth','Bootstrapped','Acquired','Public / IPO','Other'].map(stage => <option key={stage}>{stage}</option>)}</select></label>
     <h2><MapPin size={20} aria-hidden />Office &amp; map pin</h2>
-    <label>Physical office in Hyderabad?<select name="office" value={office} onChange={e => setOffice(e.target.value)}><option value="active">Yes, active office</option><option value="remote">Remote / elsewhere</option></select></label>
-    <label>Office address or area<input name="area" list="startup-areas" minLength={2} maxLength={120} required /></label>
+    <label><span>Physical office in Hyderabad? <span className="startup-required" aria-hidden="true">*</span></span><select name="office" required value={office} onChange={e => setOffice(e.target.value)}><option value="">Select office status</option><option value="active">Yes, active office</option><option value="remote">Remote / elsewhere</option></select></label>
+    <label><span>Office address or area <span className="startup-required" aria-hidden="true">*</span></span><input name="area" list="startup-areas" minLength={2} maxLength={120} required /></label>
     <datalist id="startup-areas">{neighbourhoods.map((label) => <option key={label} value={label} />)}</datalist>
     <label>One-line description (optional)<textarea name="description" rows={2} maxLength={2000} /></label>
     {office === "active" && <details open className="startup-question startup-pin-picker">
@@ -85,10 +86,10 @@ export function SubmitStartup({ enabled = true }: { enabled?: boolean }) {
       </div>
     </details>}
     <h2><Mail size={20} aria-hidden />Private contact</h2>
-    <label>Contact email (never published)<input name="email" type="email" autoComplete="email" maxLength={160} required /></label>
+    <label><span>Contact email (never published) <span className="startup-required" aria-hidden="true">*</span></span><input name="email" type="email" autoComplete="email" maxLength={160} required /></label>
     <p>Reviewers may contact you to verify the listing. Your email is kept in the review queue.</p>
     <div hidden><label>Fax<input name="fax" tabIndex={-1} autoComplete="off" /></label></div>
-    <label className="startup-consent"><input name="consent" type="checkbox" required /> <span>I agree to share these details for review under the <Link href="/terms-conditions">Terms</Link> and <Link href="/privacy-policy">Syllabus privacy policy</Link>.</span></label>
+    <label className="startup-consent"><input name="consent" type="checkbox" required /> <span><span className="startup-required" aria-hidden="true">* </span>I agree to share these details for review under the <Link href="/terms-conditions">Terms</Link> and <Link href="/privacy-policy">Syllabus privacy policy</Link>.</span></label>
     {status && <p role={status.kind === 'error' ? 'alert' : 'status'}>{status.message}</p>}
     {!enabled && <p role="status">Online review is currently unavailable. <Link href="/contact-us">Contact Syllabus</Link></p>}
     <button className="startup-action-button" type="submit" disabled={!enabled || status?.kind === 'sending'}><Send size={16} aria-hidden />Submit for review</button>

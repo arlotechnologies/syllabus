@@ -16,8 +16,7 @@ import {
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { startups } from '@/components/startup-map/directory';
-import { categories, type JobSnapshot } from '@/components/startup-map/job-types';
+import { useJobFeed } from '@/lib/jobEngine/useJobFeed';
 import { api } from '@/lib/api';
 import { useSession } from '@/lib/auth';
 import { onTableChange, useSynced } from '@/lib/sync';
@@ -41,14 +40,6 @@ export interface LiveJob {
   postedAt: string;
   isGovt: boolean;
   tags: string[];
-}
-
-interface MetaInfo {
-  totalInEngine: number;
-  lastFetchedAt: string;
-  nextRefreshAt: string;
-  refreshInterval: string;
-  sources: { source: string; label: string; count: number; fetchedAt: string }[];
 }
 
 const PROFILE = {
@@ -121,70 +112,20 @@ export function JobsBoard() {
   const router = useRouter();
   const [, setAtsTarget] = useSynced<{ role: string; jd: string }>('syllabus-ats-target', { role: '', jd: '' });
   const { saved, applied, error: storeError, toggleSave, markApplied } = useSupabaseStore();
-  const [openings, setOpenings] = useState<LiveJob[]>([]);
-  useEffect(() => {
-    const controller = new AbortController();
-    fetch('/api/startup-map/jobs', { signal: controller.signal })
-      .then(response => response.json())
-      .then(({jobs}: JobSnapshot) => {
-        setOpenings(jobs.map(job => {
-          const employer = startups.find(item => item.slug === job.company);
-          return {
-            id: 'startup-' + job.id, title: job.title, company: employer?.name ?? job.company,
-            companyLogo: employer?.website ? 'https://www.google.com/s2/favicons?sz=128&domain=' + new URL(employer.website).hostname : null,
-            location: job.location, category: categories[job.category], type: job.remote ? 'Remote' : job.earlyCareer ? 'Early careers' : 'See posting',
-            ctcLabel: 'See posting', skills: [], about: employer?.description ?? '', applyUrl: job.applyUrl,
-            source: job.source.toLowerCase(), sourceName: 'Startup Map · ' + job.source,
-            postedAt: '', isGovt: false, tags: ['Startup Map', categories[job.category]],
-          };
-        }));
-      })
-      .catch(() => { /* The dashboard can still show the main job feed. */ });
-    return () => controller.abort();
-  }, []);
-  const [jobs, setJobs] = useState<LiveJob[]>([]);
-  const [meta, setMeta] = useState<MetaInfo | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
-
-  // Filters
   const [q, setQ] = useState('');
-  const [sector, setSector] = useState<'all' | 'govt' | 'tech' | 'remote'>('all');
+  const [search, setSearch] = useState('');
+  const [sector, setSector] = useState<'all' | 'govt' | 'tech' | 'remote' | 'startup'>('all');
   const [sort, setSort] = useState<'new' | 'az'>('new');
   const [view, setView] = useState<'all' | 'saved' | 'applied'>('all');
   const [openJob, setOpenJob] = useState<LiveJob | null>(null);
-  const [shown, setShown] = useState(12);
-
-  const fetchJobs = useCallback(async () => {
-    try {
-      setLoading(true);
-      const res = await fetch(`/api/jobs?sector=${sector}&sort=${sort}&limit=100`);
-      const data = await res.json();
-      if (data.success) {
-        setJobs(data.jobs || []);
-        setMeta(data.meta || null);
-      }
-    } catch (err) {
-      console.error('Failed to load live jobs:', err);
-    } finally {
-      setLoading(false);
-    }
-  }, [sector, sort]);
-
   useEffect(() => {
-    fetchJobs();
-  }, [fetchJobs]);
-
-  const handleManualRefresh = async () => {
-    try {
-      setRefreshing(true);
-      await fetchJobs();
-    } catch (err) {
-      console.error('Refresh failed:', err);
-    } finally {
-      setRefreshing(false);
-    }
-  };
+    const debounce = setTimeout(() => setSearch(q.trim()), 250);
+    return () => clearTimeout(debounce);
+  }, [q]);
+  const params = new URLSearchParams({q: search, sector, sort});
+  const selectedIds = view === 'saved' ? saved : view === 'applied' ? applied : [];
+  for (const id of selectedIds) {params.append('id', id);}
+  const {jobs, meta, total, loading, error, hasMore, loadMore, reload} = useJobFeed(params.toString(), view === 'all' || selectedIds.length > 0);
 
   const handleApplyRedirect = (job: LiveJob) => {
     void markApplied(job);
@@ -193,21 +134,6 @@ export function JobsBoard() {
       window.open(job.applyUrl, '_blank', 'noopener,noreferrer');
     }
   };
-
-  const filteredJobs = useMemo(() => {
-    const startupJobs = openings.filter(item => sector !== 'govt' && (sector !== 'remote' || item.type === 'Remote'));
-    const seen = new Set(jobs.map(item => item.applyUrl));
-    const extra = startupJobs.filter(item => !seen.has(item.applyUrl));
-    const combined = [...extra.slice(0,4), ...jobs, ...extra.slice(4)];
-    if (sort === 'az') {combined.sort((a,b) => a.title.localeCompare(b.title));}
-    return combined.filter(j => {
-      if (view === 'saved' && !saved.includes(j.id)) {return false;}
-      if (view === 'applied' && !applied.includes(j.id)) {return false;}
-      if (!q) {return true;}
-      const hay = `${j.title} ${j.company} ${j.location} ${j.category} ${j.skills.join(' ')} ${j.about}`.toLowerCase();
-      return hay.includes(q.toLowerCase());
-    });
-  }, [jobs, view, saved, applied, q, openings, sector, sort]);
 
   // Compute time ago for last sync
   const timeAgo = useMemo(() => {
@@ -230,11 +156,11 @@ export function JobsBoard() {
             <Btn
               variant="outline"
               size="sm"
-              onClick={handleManualRefresh}
-              className={cx(refreshing && 'pointer-events-none opacity-60')}
+              onClick={() => void reload()}
+              className={cx(loading && 'pointer-events-none opacity-60')}
             >
-              <RefreshCw className={cx('mr-1.5 size-4', refreshing && 'animate-spin')} />
-              {refreshing ? 'Scanning Portals...' : 'Sync Now'}
+              <RefreshCw className={cx('mr-1.5 size-4', loading && 'animate-spin')} />
+              {loading ? 'Loading…' : 'Refresh listings'}
             </Btn>
           </div>
         }
@@ -255,7 +181,7 @@ export function JobsBoard() {
                 </span>
               </div>
               <p className="mt-0.5 text-tagline-3 text-secondary/60">
-                Last updated {timeAgo} • {meta?.totalInEngine || jobs.length} live opportunities verified from 5 public portals
+                Last updated {timeAgo} • {meta?.totalInEngine || jobs.length} listings from connected public feeds
               </p>
             </div>
           </div>
@@ -287,12 +213,13 @@ export function JobsBoard() {
             {[
               { id: 'all', label: 'All Portals' },
               { id: 'govt', label: '🏛️ Govt / PSU' },
+              { id: 'startup', label: 'Startups' },
               { id: 'tech', label: '🏢 Enterprise Tech' },
               { id: 'remote', label: '🌐 Global Remote' },
             ].map(s => (
               <button
                 key={s.id}
-                onClick={() => setSector(s.id as any)}
+                onClick={() => setSector(s.id as typeof sector)}
                 className={cx(
                   'cursor-pointer rounded-full px-3.5 py-1.5 text-xs font-semibold transition-all',
                   sector === s.id ? 'bg-primary-600 text-white shadow-sm' : 'text-secondary/70 hover:text-secondary'
@@ -320,18 +247,19 @@ export function JobsBoard() {
           value={view}
           onChange={setView}
           tabs={[
-            { id: 'all', label: `All Live Jobs (${jobs.length})` },
+            { id: 'all', label: `All Live Jobs (${meta?.totalInEngine ?? 0})` },
             { id: 'saved', label: `Saved (${saved.length})` },
             { id: 'applied', label: `Applied (${applied.length})` },
           ]}
         />
         <p className="text-tagline-3 text-secondary/60">
-          Showing {filteredJobs.slice(0, shown).length} of {filteredJobs.length} active opportunities
+          Showing {jobs.length} of {total} active opportunities
         </p>
       </div>
 
+      {error && <p role="alert">{error}</p>}
       {/* Loading Skeleton */}
-      {loading ? (
+      {loading && jobs.length === 0 ? (
         <div className="grid gap-4 md:grid-cols-2">
           {[1, 2, 3, 4, 5, 6].map(i => (
             <Card key={i} className="animate-pulse space-y-4 p-6">
@@ -347,7 +275,7 @@ export function JobsBoard() {
             </Card>
           ))}
         </div>
-      ) : filteredJobs.length === 0 ? (
+      ) : jobs.length === 0 ? (
         <Card className="py-14 text-center">
           <p className="text-tagline-1 font-medium text-secondary">No live jobs match your filters</p>
           <p className="mt-1 text-tagline-3 text-secondary/60">Try clearing the search query or switching sector tabs.</p>
@@ -357,7 +285,7 @@ export function JobsBoard() {
         </Card>
       ) : (
         <div className="grid gap-4 md:grid-cols-2">
-          {filteredJobs.slice(0, shown).map(j => {
+          {jobs.map(j => {
             const match = matchScore(j);
             const isApplied = applied.includes(j.id);
             const isSaved = saved.includes(j.id);
@@ -474,10 +402,10 @@ export function JobsBoard() {
       )}
 
       {/* Pagination Load More */}
-      {filteredJobs.length > shown && (
+      {hasMore && (
         <div className="text-center pt-2">
-          <Btn variant="outline" onClick={() => setShown(s => s + 12)}>
-            Load More Opportunities ({filteredJobs.length - shown} remaining)
+          <Btn variant="outline" onClick={() => void loadMore()} disabled={loading}>
+            Load More Opportunities ({Math.max(0, total - jobs.length)} remaining)
           </Btn>
         </div>
       )}

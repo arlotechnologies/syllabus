@@ -20,8 +20,12 @@ export async function POST(request: Request) {
   const description = cleaned('description');
   const founder = cleaned('founder');
   const stage = cleaned('stage');
-  const office = cleaned('office') || 'active';
-  if (founder.length > 100 || !['','Pre-Seed','Seed','Series A','Series B','Series C','Series D+','Series E+','Growth','Bootstrapped','Acquired','Public / IPO','Other'].includes(stage) || !['active','remote'].includes(office)) {return fail('Invalid venture details.',400);}
+  const office = cleaned('office');
+  if (!['Pre-Seed','Seed','Series A','Series B','Series C','Series D+','Series E+','Growth','Bootstrapped','Acquired','Public / IPO','Other'].includes(stage)) {
+    return fail('Select a funding stage.', 400);
+  }
+  if (!['active','remote'].includes(office)) {return fail('Select an office status.', 400);}
+  if (founder.length > 100) {return fail('Founder name must be 100 characters or fewer.', 400);}
   const details = JSON.stringify({founder, stage, office});
   const latitude = cleaned('latitude');
   const longitude = cleaned('longitude');

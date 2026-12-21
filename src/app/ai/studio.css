@@ -26,3 +26,39 @@
 .ai-guest .ai-starters button:hover { background:#e6f1d414; }
 .ai-desk button:focus-visible,.ai-desk a:focus-visible { outline:2px solid currentColor; outline-offset:4px; }
 @media(max-width:700px) { .ai-starters { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+
+.ai-authenticated {
+  --chat-ink:#f0e5c8;
+  --chat-muted:#c0cab5;
+  --chat-line:#c3d1ab38;
+  --chat-panel:#22291e;
+  color-scheme:dark;
+}
+.ai-authenticated .ai-chat-pane {
+  color:var(--chat-ink);
+  background:radial-gradient(ellipse at 52% 12%,#283325,#0f110d 67%);
+}
+.ai-authenticated .ai-toolbar,.ai-authenticated .ai-rail > div {
+  color:var(--chat-ink); background:#171c14; border-color:var(--chat-line);
+}
+.ai-authenticated .ai-toolbar button,.ai-authenticated .ai-toolbar select,
+.ai-authenticated .ai-rail button,.ai-authenticated .ai-rail a { color:inherit; }
+.ai-authenticated .ai-toolbar select,.ai-authenticated .ai-rail input {
+  background:var(--chat-panel); border-color:var(--chat-line); color:var(--chat-ink);
+}
+.ai-authenticated .ai-toolbar button:hover,.ai-authenticated .ai-rail button:hover { background:#c1dfa31a; }
+.ai-authenticated .ai-welcome h1 em,.ai-authenticated .ai-starters svg { color:#b6d5a8; }
+.ai-authenticated .ai-starters button { border-color:var(--chat-line); }
+.ai-authenticated .ai-starters button:hover { background:#d5ecbc12; border-color:#adc397; }
+.ai-authenticated .ai-user-message { color:#182014; background:#dce9c9; }
+.ai-authenticated .ai-assistant-response { color:var(--chat-ink); }
+.ai-authenticated .ai-muted,.ai-authenticated .ai-toolbar label { color:var(--chat-muted); }
+.ai-authenticated .ai-composer-surface {
+  color:var(--chat-ink); background:var(--chat-panel); border-color:var(--chat-line);
+}
+.ai-authenticated .ai-composer textarea { color:var(--chat-ink); }
+.ai-authenticated .ai-composer textarea::placeholder { color:var(--chat-muted); opacity:1; }
+.ai-authenticated .ai-composer button[aria-label="Send message"] { background:#e6f1d4; color:#181b14; }
+
+.ai-attachment-option { display:flex; align-items:center; gap:.65rem; width:100%; min-height:42px; padding:.45rem .65rem; border-radius:.55rem; text-align:left; font-size:.875rem; cursor:pointer; }
+.ai-attachment-option:hover { background:#dce9c91c; }

@@ -4,6 +4,7 @@ import { fetchFreeJobAlertJobs } from './fetchers/freejobalert';
 import { fetchGreenhouseJobs } from './fetchers/greenhouse';
 import { fetchHimalayasJobs } from './fetchers/himalayas';
 import { fetchRemoteOKJobs } from './fetchers/remoteok';
+import { fetchStartupJobs } from './fetchers/startup-map';
 import { jobId } from './jobId';
 
 export const TTL_MS = 12 * 60 * 60 * 1000;
@@ -19,11 +20,15 @@ function safeUrl(url: string) {
 
 export function normalizeJobs(jobs: UnifiedJob[]) {
   const known = new Map<string, UnifiedJob>();
+  const urls = new Set<string>();
   for (const job of jobs) {
     const url = safeUrl(job.applyUrl);
     if (!url || !job.id || !job.title || !job.company || !Array.isArray(job.skills)) { continue; }
     const id = job.source === 'freejobalert' || job.source === 'himalayas' ? jobId(job.source, url) : job.id;
-    if (!known.has(id)) { known.set(id, { ...job, id, applyUrl: url }); }
+    if (!known.has(id) && !urls.has(url)) {
+      known.set(id, { ...job, id, applyUrl: url });
+      urls.add(url);
+    }
   }
   return [...known.values()];
 }
@@ -34,6 +39,7 @@ export async function aggregateAllJobs(previous: JobCache | null): Promise<JobCa
     { source: 'himalayas', label: 'Himalayas', fetch: fetchHimalayasJobs },
     { source: 'arbeitnow', label: 'Arbeitnow', fetch: fetchArbeitnowJobs },
     { source: 'remoteok', label: 'Remote OK', fetch: fetchRemoteOKJobs },
+    { source: 'startup-map', label: 'Startup Map employers', fetch: () => fetchStartupJobs(previous?.jobs) },
     { source: 'freejobalert', label: 'FreeJobAlert', fetch: fetchFreeJobAlertJobs },
   ];
   const results = await Promise.allSettled(providers.map((provider) => provider.fetch()));

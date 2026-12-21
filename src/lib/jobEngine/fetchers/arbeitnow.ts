@@ -21,20 +21,30 @@ interface ArbeitnowJob {
 
 interface ArbeitnowResponse {
   data: ArbeitnowJob[];
+  links?: { next?: string | null };
 }
 
 export async function fetchArbeitnowJobs(): Promise<UnifiedJob[]> {
   const allJobs: UnifiedJob[] = [];
+  const candidates: ArbeitnowJob[] = [];
+  const seen = new Set<string>();
+  let next: string | null = BASE;
+  const signal = AbortSignal.timeout(25000);
   try {
-    const res = await fetch(`${BASE}?page=1`, {
-      headers: { Accept: 'application/json', 'User-Agent': 'Mozilla/5.0' },
-      signal: AbortSignal.timeout(10000),
-    });
-
-    if (!res.ok) { throw new Error('Provider responded with status ' + res.status); }
-
-    const data = await res.json() as ArbeitnowResponse;
-    for (const job of data.data || []) {
+    while (next) {
+      const url: URL = new URL(next, BASE);
+      if (url.origin + url.pathname !== BASE || seen.has(url.href) || seen.size >= 100) {
+        throw new Error('Invalid Arbeitnow pagination.');
+      }
+      seen.add(url.href);
+      const res = await fetch(url, {headers: {Accept:'application/json'}, signal, redirect:'error'});
+      if (!res.ok) {throw new Error('Provider responded with status ' + res.status);}
+      const data = await res.json() as ArbeitnowResponse;
+      if (!Array.isArray(data.data)) {throw new Error('Invalid Arbeitnow response.');}
+      candidates.push(...data.data);
+      next = data.links?.next ?? null;
+    }
+    for (const job of candidates) {
       const desc = stripHtml(job.description || '');
       const skills = extractSkills(`${job.title} ${(job.tags || []).join(' ')} ${desc}`);
       const loc = job.remote ? `${job.location || 'Remote'} (Remote)` : job.location || 'Global';
@@ -61,8 +71,8 @@ export async function fetchArbeitnowJobs(): Promise<UnifiedJob[]> {
         location: loc,
         type: jobType,
         category,
-        ctcLabel: 'Industry Standard',
-        skills: skills.length > 0 ? skills : ['Software Engineering', 'Problem Solving'],
+        ctcLabel: 'See posting',
+        skills,
         about: desc.slice(0, 1500) || `${job.company_name} is hiring for ${job.title}. Apply directly via their careers portal.`,
         applyUrl: job.url,
         source: 'arbeitnow',

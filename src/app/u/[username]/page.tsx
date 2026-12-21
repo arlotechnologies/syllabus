@@ -63,8 +63,8 @@ export default async function PublicStudentProfilePage({
   const portfolio = safeHttpUrl(student.portfolioUrl);
 
   return (
-    <div className="min-h-screen career-public bg-[#f1f4fa] pt-32 pb-16 text-[#0F172A]">
-      <div className="mx-auto max-w-6xl px-4 sm:px-6">
+    <div className="min-h-screen career-public bg-[#F8FAFC] pt-32 pb-16 [overflow-wrap:anywhere] text-[#0F172A]">
+      <div className="mx-auto max-w-[1120px] px-4 sm:px-6">
         {/* Top Nav Breadcrumb */}
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2 text-xs font-semibold">
           <Link
@@ -89,7 +89,7 @@ export default async function PublicStudentProfilePage({
               <IdCard className="h-3.5 w-3.5" /> {student.careerId}
             </span>
           </div>
-          <div className="px-6 pb-7 sm:px-8">
+          <div className="px-4 pb-6 sm:px-6">
             <div className="relative -mt-16 flex flex-wrap items-end justify-between gap-4">
               <div className="flex h-24 w-24 items-center justify-center rounded-3xl border-4 border-white bg-gradient-to-br from-[#2563EB] to-[#4F46E5] text-3xl font-bold text-white shadow-lg sm:h-28 sm:w-28">
                 {initials}
@@ -179,11 +179,11 @@ export default async function PublicStudentProfilePage({
         </section>
 
         {/* Two-Column LinkedIn-Style Body */}
-        <div className="mt-6 grid gap-6 lg:grid-cols-12">
+        <div className="mt-4 grid gap-4 sm:mt-6 sm:gap-5 lg:gap-6 lg:grid-cols-12">
           {/* Main Left Column */}
-          <div className="space-y-6 lg:col-span-8">
+          <div className="min-w-0 space-y-4 sm:space-y-6 lg:col-span-8">
             {student.summary && (
-              <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+              <section className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-6">
                 <h2 className="text-lg font-bold text-[#0F172A]">About</h2>
                 <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-slate-700">
                   {student.summary}
@@ -192,7 +192,7 @@ export default async function PublicStudentProfilePage({
             )}
 
             {student.experiences.length > 0 && (
-              <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+              <section className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-6">
                 <h2 className="flex items-center gap-2 text-lg font-bold text-[#0F172A]">
                   <Briefcase className="h-5 w-5 text-[#2563EB]" /> Experience
                 </h2>
@@ -212,7 +212,7 @@ export default async function PublicStudentProfilePage({
             )}
 
             {student.projects.length > 0 && (
-              <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+              <section className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-6">
                 <h2 className="flex items-center gap-2 text-lg font-bold text-[#0F172A]">
                   <FolderGit2 className="h-5 w-5 text-[#2563EB]" /> Projects
                 </h2>
@@ -252,7 +252,7 @@ export default async function PublicStudentProfilePage({
             )}
 
             {student.education.length > 0 && (
-              <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+              <section className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-6">
                 <h2 className="flex items-center gap-2 text-lg font-bold text-[#0F172A]">
                   <GraduationCap className="h-5 w-5 text-[#2563EB]" /> Education
                 </h2>
@@ -274,7 +274,7 @@ export default async function PublicStudentProfilePage({
             )}
 
             {student.skills.length > 0 && (
-              <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+              <section className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-6">
                 <h2 className="flex items-center gap-2 text-lg font-bold text-[#0F172A]">
                   <ShieldCheck className="h-5 w-5 text-[#2563EB]" /> Skills Passport
                 </h2>
@@ -298,7 +298,7 @@ export default async function PublicStudentProfilePage({
             )}
 
             {student.credentials.length > 0 && (
-              <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+              <section className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-6">
                 <h2 className="flex items-center gap-2 text-lg font-bold text-[#0F172A]">
                   <Award className="h-5 w-5 text-[#2563EB]" /> Licenses &amp; Certifications
                 </h2>
@@ -332,7 +332,7 @@ export default async function PublicStudentProfilePage({
           </div>
 
           {/* Right Sidebar */}
-          <aside className="space-y-6 lg:col-span-4">
+          <aside className="min-w-0 space-y-4 sm:space-y-6 lg:col-span-4">
             <CareerIdCard username={student.username} />
             <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
               <h2 className="text-sm font-bold text-[#0F172A]">Career Preferences</h2>

@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import './startup-map.css';
 
 const links = [
-  [Compass, 'Discover', '/startup-map/discover'], [MapIcon, 'Map', '/startup-map'], [BriefcaseBusiness, 'Jobs', '/startup-map/jobs'],
+  [Compass, 'Discover', '/startup-map/discover'], [MapIcon, 'Map', '/startup-map'], [BriefcaseBusiness, 'Jobs', '/startup-map/jobs'], [BriefcaseBusiness, 'All jobs', '/jobs'],
   [Network, 'Ecosystem', '/startup-map/ecosystem'], [ChartColumn, 'Stats', '/startup-map/stats'],
   [Bell, 'Job alerts', '/startup-map/alerts'], [Building2, 'List a startup', '/startup-map/submit'],
 ] as const;

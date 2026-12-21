@@ -42,7 +42,7 @@ export async function getJobCache(): Promise<JobCache | null> {
 
 export function isStale(cache: JobCache) {
   const next = Date.parse(cache.nextRefreshAt);
-  return !Number.isFinite(next) || next <= Date.now();
+  return !Number.isFinite(next) || next <= Date.now() || !cache.sources.some(source => source.source === 'startup-map');
 }
 
 export async function refreshCacheNow(previous?: JobCache | null, force = false): Promise<JobCache | null> {

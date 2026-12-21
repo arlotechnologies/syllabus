@@ -1,11 +1,11 @@
 # Syllabus India — Production Deployment Setup Checklist
 
 ## 1. Neon PostgreSQL Migrations
-Set `DATABASE_URL` in `.env.local` (or your environment) and run a single idempotent command:
+For an existing installation needing only profiles, follow [Career ID deployment](CAREER_ID_DEPLOY.md). For a fresh installation, set `DATABASE_URL` in `.env.local` (or your environment) and run a single idempotent command:
 ```bash
 npm run db:setup
 ```
-That applies `src/lib/server/schema.ts` (including Mentorship 2.0 & `contact_submissions`) plus all additional SQL migrations in `db/`. To regenerate `db/schema.sql` and run manually in the Neon SQL Editor (`psql $DATABASE_URL -f ...`), run `npm run db:setup -- --sql` and apply in order:
+That applies `src/lib/server/schema.ts` (including Mentorship 2.0 & `contact_submissions`) plus the module migrations listed in [the setup script](../scripts/db-setup.mjs). To regenerate `db/schema.sql` and run manually in the Neon SQL Editor (`psql $DATABASE_URL -f ...`), run `npm run db:setup -- --sql` and apply in order:
 1. `db/schema.sql` — Core tables, contact submissions, internships & Mentorship 2.0
 2. `db/events-v2.sql` — Events 2.0, Organizations & Live Leaderboards
 3. `db/test-arena.sql` — Test Arena & versioned question bank
@@ -28,7 +28,11 @@ Copy keys from `.env.example`:
 - `STARTUP_SUBMISSIONS_ENABLED` — Set to `1` after applying `db/startup-map-submissions.sql`
 - `STARTUP_PUBLIC_ORIGIN` — Canonical HTTPS origin without trailing slash (used for startup job alert links)
 
-After deploying, verify `GET /api/health` returns `db: true`, `auth: true`, and `email: "resend"`.
+After deploying, verify `GET /api/health` reports `services.db` and `services.auth` as true and `services.email` matches the configured provider.
+
+For Syllabus AI, add `SARVAM_API_KEY` as a server-side secret. The defaults use the Sarvam v2 chat endpoint with `sarvam-105b` and `sarvam-105b-conversations`. After deploying, open `/ai`, select **Try now**, sign in, and send a short prompt to verify a streamed reply. `GET /api/ai/chat` reports whether a key is configured.
+
+For Startup Map intake, apply `db/startup-map-submissions.sql` to the database used by `DATABASE_URL` and set `STARTUP_SUBMISSIONS_ENABLED=1`. Submit from `/startup-map/submit`. An account provisioned as an admin via `ADMIN_EMAILS` can review the entry at `/dashboard/admin/startup-map/submissions`.
 
 ## 3. Built-in Security Firewall & Encryption
 - Global WAF (`src/lib/server/waf.ts` + `src/proxy.ts`): blocks probe paths (`/.env`, `/.git`, `/wp-admin`, `*.php`, `..`), suspicious SQLi/XSS query patterns, `TRACE`/`TRACK` methods, cross-origin mutating API calls, and applies bounded `120 req/min` API rate limiting + security headers (`HSTS`, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `COOP`, `CORP`, `Permissions-Policy`, `X-Request-Id`).

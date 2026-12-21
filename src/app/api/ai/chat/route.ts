@@ -45,7 +45,7 @@ export async function GET() {
     models: [SARVAM_CONFIG.chatModel, SARVAM_CONFIG.advancedModel],
     webSearchConfigured: SARVAM_CONFIG.webSearchEnabled,
     voiceEnabled: SARVAM_CONFIG.voiceEnabled,
-    reason: configured ? undefined : 'Add SARVAM_API_KEY in .env.local to activate Sarvam-105B.',
+    reason: configured ? undefined : 'Live AI is waiting for Sarvam configuration.',
   });
 }
 
@@ -57,7 +57,7 @@ export async function POST(request: Request) {
     return fail('Too many messages. Please wait a minute.', 429);
   }
   if (!isSarvamConfigured()) {
-    return fail('Sarvam AI is not configured yet. Add SARVAM_API_KEY to .env.local to enable live Sarvam-105B responses.', 503);
+    return fail('Live AI is unavailable until Sarvam is configured.', 503);
   }
 
   const b = await readJson<{
@@ -70,8 +70,8 @@ export async function POST(request: Request) {
     isVoice?: boolean;
   }>(request);
 
-  const messages = (b?.messages ?? [])
-    .filter((m) => (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string' && m.content.trim())
+  const messages = (Array.isArray(b?.messages) ? b.messages : [])
+    .filter((m) => m && (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string' && m.content.trim())
     .slice(-24)
     .map((m) => ({
       role: m.role,
@@ -134,11 +134,11 @@ export async function POST(request: Request) {
         ...messages.map((m) => ({ role: m.role, content: m.content })),
       ],
       temperature: route.model === SARVAM_CONFIG.chatModel ? 0.6 : 0.45,
-      signal: AbortSignal.timeout(110_000),
+      signal: AbortSignal.any([request.signal, AbortSignal.timeout(110_000)]),
     });
 
     if (!upstream.ok || !upstream.body) {
-      return fail(`Sarvam AI returned HTTP ${upstream.status}. Verify SARVAM_API_KEY and model availability.`, 502);
+      return fail(`Sarvam AI returned HTTP ${upstream.status}. Please try again shortly.`, 502);
     }
 
     const visibleStream = toVisibleTextStream(upstream.body);
@@ -152,6 +152,6 @@ export async function POST(request: Request) {
       },
     });
   } catch {
-    return fail('Could not reach Sarvam AI right now. Check network access and SARVAM_API_KEY.', 502);
+    return fail('Could not reach Sarvam AI right now. Please try again.', 502);
   }
 }

@@ -18,6 +18,15 @@ type Submission = {
   published: number;
 };
 
+function ventureDetails(value: string): { founder?: string; stage?: string; office?: string } {
+  try {
+    const parsed = JSON.parse(value);
+    return parsed && typeof parsed === 'object' ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
 export default function StartupReviewPage() {
   const [items, setItems] = useState<Submission[]>();
   const [error, setError] = useState('');
@@ -62,7 +71,7 @@ export default function StartupReviewPage() {
     {items?.map((item) => <article className="rounded-lg border border-current/20 p-4" key={item.id}>
       <h2 className="text-lg font-semibold">{item.company}</h2>
       <p>{item.area} · {item.status}</p>
-      <p>{Object.values(JSON.parse(item.venture_details || '{}')).filter(Boolean).join(' · ')}</p>
+      <VentureFields details={ventureDetails(item.venture_details)} />
       <p className="break-all">{item.website}</p>
       <p className="whitespace-pre-wrap">{item.description}</p>
       <p>Private contact: {item.contact_email}</p>
@@ -75,4 +84,14 @@ export default function StartupReviewPage() {
       </div>}
     </article>)}
   </main>;
+}
+
+function VentureFields({ details }: { details: ReturnType<typeof ventureDetails> }) {
+  return (
+    <dl className="my-2 grid gap-x-5 gap-y-1 text-sm sm:grid-cols-[max-content_1fr]">
+      <dt className="font-semibold">Funding stage</dt><dd>{details.stage || 'Unspecified'}</dd>
+      <dt className="font-semibold">Office status</dt><dd>{details.office === 'active' ? 'Active office in Hyderabad' : details.office === 'remote' ? 'Remote or elsewhere' : 'Unspecified'}</dd>
+      {details.founder && <><dt className="font-semibold">Founder</dt><dd>{details.founder}</dd></>}
+    </dl>
+  );
 }

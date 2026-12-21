@@ -19,6 +19,7 @@ const STATIC_ROUTES = [
   '/events',
   '/hiring-simulator',
   '/internships',
+  '/jobs',
   '/mentors',
   '/mock-interview',
   '/mock-tests',
